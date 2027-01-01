@@ -10,7 +10,7 @@ dotnet restore IndustrialDispatch.sln --disable-parallel -m:1
 dotnet publish Platforms/DesktopGL -c Release -r "$runtime" --self-contained true -m:1 -o "$out"
 binary=IndustrialDispatch
 [[ "$runtime" == win-x64 ]] && binary=IndustrialDispatch.exe
-for asset in "$binary" Content/Levels/01-repair.json Content/Textures/Tilesets/Factory.xnb Content/Scenarios/parallel.json IndustrialDispatch.Simulation.dll Content/Levels/06-warehouse.json Content/Levels/07-city-merge.json Content/Levels/08-night-network.json Content/Textures/Tilesets/CityExtension.xnb Content/Textures/Tilesets/ModernCity/Spritesheet/roguelikeCity_magenta.xnb Content/Textures/Tilesets/Indoor/Spritesheet/roguelikeIndoor_transparent.xnb; do
+for asset in "$binary" Content/Levels/01-repair.json Content/Textures/Tilesets/Factory.xnb Content/Scenarios/parallel.json IndustrialDispatch.Simulation.dll Content/Levels/06-warehouse.json Content/Levels/07-city-merge.json Content/Levels/08-night-network.json Content/Levels/09-fair-junction.json Content/Textures/Tilesets/CityExtension.xnb Content/Textures/Tilesets/ModernCity/Spritesheet/roguelikeCity_magenta.xnb Content/Textures/Tilesets/Indoor/Spritesheet/roguelikeIndoor_transparent.xnb; do
   test -f "$out/$asset" || { echo "Package missing $asset" >&2; exit 1; }
 done
 for i in 1 2 3 4 5; do

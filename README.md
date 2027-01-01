@@ -2,17 +2,17 @@
 
 **A free desktop logistics puzzle game and deterministic engineering laboratory built in C# and MonoGame.**
 
-Manage eight freight contracts, repair and route conveyor belts with limited stock,
+Manage nine freight contracts, repair and route conveyor belts with limited stock,
 and meet a delivery deadline. Earn three-star ratings, improve your routes, and
 unlock the next shift. A separate laboratory makes the same simulation measurable,
 testable and reproducible.
 
-> **v0.5 dispatch center, contract selection and display preferences.** The original v0.1 laboratory
+> **v0.6 fair junction, freight pressure, original sound effects and bounded particles.** The original v0.1 laboratory
 > remains available. Automated verification and package builds are evidence of
 > engineering readiness, not a claim that external playtesting or commercial
 > release is complete.
 
-![Actual v0.5 Dispatch Center home screen](docs/media/v05-home.png)
+![Actual v0.6 fair junction running in MonoGame](docs/media/v06-fair-junction.png)
 
 ## Play
 
@@ -30,7 +30,7 @@ meter progresses. Pause to change the route or single-step. Win to unlock the ne
 contract. Improvement earns more points, and each puzzle has a tested three-star
 reference solution. A hint highlights one missing segment but costs a star and
 score. The stock budget applies only to extra belt cells; removing an added empty
-belt refunds it. Fixed structures and occupied belts cannot be deleted. The optional route check traces each loading bay to its actual destination, identifies gaps and loops, and never guarantees throughput. Undo restores an edit and stock before the next tick. Contracts 6–8 require each labeled depot to reach its individual quota; the aggregate delivery target alone does not win.
+belt refunds it. Fixed structures and occupied belts cannot be deleted. The optional route check traces each loading bay to its actual destination, identifies gaps and loops, and never guarantees throughput. Undo restores an edit and stock before the next tick. Contracts 6–8 require each labeled depot to reach its individual quota; the aggregate delivery target alone does not win. Contract 9 uses round-robin merge arbitration and individual loading-bay delivery quotas. Amber/red wait markers report consecutive blocked ticks; T toggles the overlay. Original procedural sound effects and delivery/build particles provide optional feedback.
 
 | Control | Action |
 |---|---|
@@ -40,6 +40,7 @@ belt refunds it. Fixed structures and occupied belts cannot be deleted. The opti
 | Arrow keys + P / Delete | Move cursor and place / remove without mouse |
 | Space / N | Play or pause / step |
 | H | Reveal one directional hint |
+| T | Toggle live wait / congestion overlay |
 | U / V | Undo most recent edit (before next tick) / toggle route check |
 | R / Tab | Retry / cycle unlocked contracts |
 | + / - | Speed up / slow down |
@@ -61,13 +62,14 @@ dotnet run --project Platforms/DesktopGL -c Release --no-build -- --lab
 dotnet test Tests/IndustrialDispatch.Tests -c Release --no-build
 dotnet run --project Tools/LabRunner -c Release --no-build -- Content/Assets/Scenarios/parallel.json 10000
 dotnet run --project Tools/LabRunner -c Release --no-build -- --campaign Content/Assets/Levels
+dotnet run --project Tools/LabRunner -c Release --no-build -- --compare Content/Assets/Scenarios/junction.json 10000
 ```
 
 The lab's Tab key cycles three scenarios, F2 displays the factory atlas, and N
 single-steps the simulation. The headless runner returns metrics and SHA-256 state
 fingerprints. Equal input and edit/tick sequences yield identical hashes; wall-clock
 timing is not hashed. The fixed-tick engine uses preallocated buffers, O(N) time and
-space. Row-major contention is deterministic, not a guarantee of fairness.
+space. Row-major and per-destination round-robin are deterministic alternatives. The controlled junction comparison records per-source delivery and consecutive wait, plus local timing; it does not imply universal throughput gains.
 
 ## Architecture
 
@@ -112,7 +114,7 @@ bash scripts/package.sh linux-x64
 
 The scripts build self-contained .NET packages and verify required runtime files.
 [GitHub Actions](https://github.com/nader-naderi/IndustrialDispatch/actions)
-builds Windows/Linux, runs the automated regression suite, validates all eight reference
+builds Windows/Linux, runs the automated regression suite, validates all nine reference
 solutions, replays the original lab, runs Linux graphical smoke, and uploads
 standalone packages and evidence when jobs pass. These are CI artifacts, not
 public release announcements. Linux package still needs a compatible desktop
@@ -125,6 +127,7 @@ player feedback are outstanding. [Release checklist](docs/RELEASE.md).
 - [v0.3 route planning, undo and topology inspection](docs/ROUTE_PLANNING.md)
 - [v0.4 depot quotas, district logistics, art integration](docs/DISTRICT_LOGISTICS.md)
 - [v0.5 dispatch center, settings and input verification](docs/FRONT_END.md)
+- [v0.6 controlled routing experiment, pressure and feedback](docs/FAIR_ROUTING.md)
 - [v0.2 reference-route results](docs/evidence/campaign-contracts.json)
 - [v0.1 technical white paper](docs/WHITEPAPER.md) and [online architecture atlas](docs/DIAGRAMS.md)
 - [Original engineering case study](docs/CASE_STUDY.md), [baseline lab evidence](docs/evidence/local-linux.json)

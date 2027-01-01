@@ -4,11 +4,12 @@ using System.Text.Json.Serialization;
 namespace IndustrialDispatch.Simulation;
 
 public enum ContractTheme { Factory, Warehouse, City, NightCity }
+public readonly record struct SourceGoal(int X, int Y, int Minimum);
 public readonly record struct DepotGoal(int X, int Y, int Minimum);
 public readonly record struct RouteHint(int X, int Y, Direction Direction);
 public sealed class Contract
 {
-    private sealed record Dto(string? Id, string? Title, string? Brief, int DeliveryGoal, int TickLimit, int GoldTickTarget, int BeltBudget, JsonElement Scenario, RouteHint[]? Hints, ContractTheme Theme = ContractTheme.Factory, DepotGoal[]? DepotGoals = null);
+    private sealed record Dto(string? Id, string? Title, string? Brief, int DeliveryGoal, int TickLimit, int GoldTickTarget, int BeltBudget, JsonElement Scenario, RouteHint[]? Hints, ContractTheme Theme = ContractTheme.Factory, DepotGoal[]? DepotGoals = null, SourceGoal[]? SourceGoals = null);
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -26,13 +27,14 @@ public sealed class Contract
     public IReadOnlyList<RouteHint> Hints { get; }
     public ContractTheme Theme { get; }
     public IReadOnlyList<DepotGoal> DepotGoals { get; }
+    public IReadOnlyList<SourceGoal> SourceGoals { get; }
 
     private Contract(Dto dto, Scenario scenario)
     {
         Id = dto.Id!; Title = dto.Title!; Brief = dto.Brief!;
         DeliveryGoal = dto.DeliveryGoal; TickLimit = dto.TickLimit; GoldTickTarget = dto.GoldTickTarget; BeltBudget = dto.BeltBudget;
         Scenario = scenario; Hints = Array.AsReadOnly(dto.Hints ?? []);
-        Theme = dto.Theme; DepotGoals = Array.AsReadOnly(dto.DepotGoals ?? []);
+        Theme = dto.Theme; DepotGoals = Array.AsReadOnly(dto.DepotGoals ?? []); SourceGoals=Array.AsReadOnly(dto.SourceGoals??[]);
     }
     public static Contract Load(string path) => Parse(File.ReadAllText(path));
     public static Contract Parse(string json)
@@ -65,6 +67,16 @@ public sealed class Contract
         }
         if (minimumTotal > contract.DeliveryGoal)
             throw new InvalidDataException("Depot minima cannot exceed the total delivery goal.");
+        if(contract.SourceGoals.Count>3||contract.SourceGoals.Count>0&&contract.DepotGoals.Count>0)
+            throw new InvalidDataException("A contract may have up to three source or depot quotas, not both.");
+        var sources=new HashSet<(int,int)>();long sourceMinimum=0;
+        foreach(var goal in contract.SourceGoals)
+        {
+            if(goal.Minimum<=0||!board.World.Contains(goal.X,goal.Y)||board.World.TileAt(goal.X,goal.Y).Kind!=TileKind.Source||!sources.Add((goal.X,goal.Y)))
+                throw new InvalidDataException("Source goals must reference unique sources with positive minimums.");
+            sourceMinimum+=goal.Minimum;
+        }
+        if(sourceMinimum>contract.DeliveryGoal)throw new InvalidDataException("Source minima cannot exceed total delivery goal.");
         var unique = new HashSet<(int, int)>();
         foreach (var hint in contract.Hints)
             if (!Enum.IsDefined(hint.Direction) || !unique.Add((hint.X,hint.Y)) || !board.TryEdit(hint.X, hint.Y, hint.Direction))
@@ -97,6 +109,7 @@ public sealed class ContractSession
     public ContractResult? Result { get; private set; }
     public bool CanEdit => Phase is ContractPhase.Planning or ContractPhase.Paused;
     public bool DepotGoalsMet => Contract.DepotGoals.All(goal => _world.DeliveredAt(goal.X, goal.Y) >= goal.Minimum);
+    public bool SourceGoalsMet => Contract.SourceGoals.All(goal=>_world.SourceAt(goal.X,goal.Y).Delivered>=goal.Minimum);
     public ContractSession(Contract contract)
     {
         Contract = contract ?? throw new ArgumentNullException(nameof(contract));
@@ -180,7 +193,7 @@ public sealed class ContractSession
         _undo.Clear();
         _world.Step();
         var metrics = _world.Metrics;
-        if (metrics.Delivered >= Contract.DeliveryGoal && DepotGoalsMet)
+        if (metrics.Delivered >= Contract.DeliveryGoal && DepotGoalsMet && SourceGoalsMet)
         {
             Phase = ContractPhase.Won;
             // Bronze = delivery goal; more stars reward time and independent planning.

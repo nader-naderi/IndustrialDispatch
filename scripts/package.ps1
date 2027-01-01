@@ -18,7 +18,7 @@ try {
                             'Content/Scenarios/parallel.json','IndustrialDispatch.Simulation.dll')) {
         if (-not (Test-Path (Join-Path $Output $required) -PathType Leaf)) { throw "Package missing $required" }
     }
-    foreach ($asset in @('Content/Levels/06-warehouse.json','Content/Levels/07-city-merge.json','Content/Levels/08-night-network.json','Content/Textures/Tilesets/CityExtension.xnb',
+    foreach ($asset in @('Content/Levels/06-warehouse.json','Content/Levels/07-city-merge.json','Content/Levels/08-night-network.json','Content/Levels/09-fair-junction.json','Content/Textures/Tilesets/CityExtension.xnb',
                          'Content/Textures/Tilesets/ModernCity/Spritesheet/roguelikeCity_magenta.xnb','Content/Textures/Tilesets/Indoor/Spritesheet/roguelikeIndoor_transparent.xnb')) {
         if (-not (Test-Path (Join-Path $Output $asset) -PathType Leaf)) { throw "Package missing $asset" }
     }

@@ -1,0 +1,55 @@
+{
+  "id": "fair-junction",
+  "title": "Fair junction",
+  "brief": "Use the rotating merge to serve both marked loading bays. Complete missing conveyors. The total alone will not satisfy source quotas.",
+  "theme": "City",
+  "deliveryGoal": 20,
+  "tickLimit": 60,
+  "goldTickTarget": 52,
+  "beltBudget": 3,
+  "scenario": {
+    "name": "Fair junction",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 1,
+    "policy": "RoundRobin",
+    "rows": [
+      "##############",
+      "#R>>>>.v.....#",
+      "#......v.....#",
+      "#R>>>>.>>>>.X#",
+      "#............#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 6,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "direction": "East"
+    }
+  ],
+  "sourceGoals": [
+    {
+      "x": 1,
+      "y": 1,
+      "minimum": 9
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "minimum": 9
+    }
+  ]
+}

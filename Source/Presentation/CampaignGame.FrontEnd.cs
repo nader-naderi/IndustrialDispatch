@@ -63,6 +63,7 @@ public sealed partial class CampaignGame
             case 0:_draft=_draft.CycleSize(direction);break;
             case 1:_draft=_draft with{RouteGuide=!_draft.RouteGuide};break;
             case 2:_draft=_draft with{ReducedMotion=!_draft.ReducedMotion};break;
+            case 3:_draft=_draft with{SoundEffects=!_draft.SoundEffects};break;
         }
     }
 
@@ -83,8 +84,9 @@ public sealed partial class CampaignGame
     }
 
     private static readonly Rectangle BackButton=new(1062,67,177,34);
+    private static readonly Rectangle PreviousPage=new(810,704,200,26), NextPage=new(1028,704,200,26);
     private static Rectangle HomeItem(int i)=>new(60,246+i*96,565,80);
-    private static Rectangle SettingItem(int i)=>new(160,207+i*111,960,90);
+    private static Rectangle SettingItem(int i)=>new(160,174+i*96,960,90);
     private static Rectangle ContractItem(int i)=>new(46+(i%2)*605,159+((i%8)/2)*139,585,121);
     private static Rectangle PauseItem(int i)=>new(382,340+i*76,516,60);
 
@@ -112,6 +114,8 @@ public sealed partial class CampaignGame
             return;
         }
         bool contracts=_navigation.Screen==CampaignScreen.Contracts;
+        if(contracts&&(Pressed(keys,Keys.PageUp)||clicked&&PreviousPage.Contains(_cursor))){_navigation.MovePage(-1);return;}
+        if(contracts&&(Pressed(keys,Keys.PageDown)||clicked&&NextPage.Contains(_cursor))){_navigation.MovePage(1);return;}
         if(Pressed(keys,Keys.Up))_navigation.Move(contracts?-2:-1);
         if(Pressed(keys,Keys.Down))_navigation.Move(contracts?2:1);
         if(Pressed(keys,Keys.Left))
@@ -139,7 +143,7 @@ public sealed partial class CampaignGame
         Text("INDUSTRIAL DISPATCH",40,19,3,Yellow);
         Text(heading,40,58,4,Paper);
         Text(subtitle,42,99,1,Dim);
-        Text("V0.5.0",1122,30,2,Dim);
+        Text("V0.6.0",1122,30,2,Dim);
     }
 
     private void MenuFooter(string hint)
@@ -215,7 +219,9 @@ public sealed partial class CampaignGame
             Text($"{c.DeliveryGoal} CARGO / {c.TickLimit} TICKS",r.X+18,r.Y+101,1,Dim);
         }
         Text($"PAGE {page+1} OF {(_catalog.Count+7)/8}",48,717,1,Dim);
-        MenuFooter("ARROWS SELECT / ENTER START / ESC BACK");
+        Button(PreviousPage,"PREV PAGE",Paper,page>0);
+        Button(NextPage,"NEXT PAGE",Paper,page+1<(_catalog.Count+7)/8);
+        MenuFooter("ARROWS SELECT / PGUP PGDN / ENTER START / ESC BACK");
     }
 
     private void DrawSettings()
@@ -225,8 +231,9 @@ public sealed partial class CampaignGame
         var size=_draft.WindowSize;
         MenuCard(SettingItem(0),0,"WINDOW SIZE",$"{size.Width} X {size.Height}  |  RESIZABLE WITH LETTERBOX");
         MenuCard(SettingItem(1),1,"ROUTE GUIDE",$"{(_draft.RouteGuide?"ON":"OFF")}  |  SHOW GAPS AND CONNECTED LOADING BAYS");
-        MenuCard(SettingItem(2),2,"REDUCED MOTION",$"{(_draft.ReducedMotion?"ON":"OFF")}  |  DISABLE CARGO INTERPOLATION AND DELIVERY PULSE");
-        MenuCard(SettingItem(3),3,"APPLY AND BACK","SAVE PRESENTATION PREFERENCES LOCALLY");
+        MenuCard(SettingItem(2),2,"REDUCED MOTION",$"{(_draft.ReducedMotion?"ON":"OFF")}  |  DISABLE INTERPOLATION / PULSES / PARTICLES");
+        MenuCard(SettingItem(3),3,"SOUND EFFECTS",$"{(_draft.SoundEffects?"ON":"OFF")}  |  BUILD / DELIVERY / COMPLETION CUES");
+        MenuCard(SettingItem(4),4,"APPLY AND BACK","SAVE PRESENTATION PREFERENCES LOCALLY");
         Text("DISPLAY PRESETS MAY FALL BACK ON SMALLER SCREENS.",160,672,2,Dim);
         MenuFooter("UP DOWN SELECT / LEFT RIGHT OR ENTER CHANGE / ESC CANCEL");
     }
@@ -259,8 +266,9 @@ public sealed partial class CampaignGame
             case 1:
                 _navigation.Focus(0);AdjustSetting(-1);
                 _navigation.Focus(2);AdjustSetting(1);
-                _navigation.Focus(3);ActivateMenu();
-                if(_preferences.Preset!=0||!_preferences.ReducedMotion)throw new InvalidOperationException("Menu smoke could not apply settings.");
+                _navigation.Focus(3);AdjustSetting(1);
+                _navigation.Focus(4);ActivateMenu();
+                if(_preferences.Preset!=0||!_preferences.ReducedMotion||_preferences.SoundEffects)throw new InvalidOperationException("Menu smoke could not apply settings.");
                 break;
             case 2:_navigation.Focus(1);ActivateMenu();_navigation.Focus(1);break;
             case 3:

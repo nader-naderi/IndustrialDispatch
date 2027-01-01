@@ -33,7 +33,10 @@ jobs:
             python -c "import json; a=json.load(open('artifacts/$scenario.json')); b=json.load(open('artifacts/$scenario.replay.json')); assert a['hash']==b['hash']; assert a['metrics']['Conserved']; assert a['metrics']==b['metrics']"
           done
           dotnet run --project Tools/LabRunner -c Release --no-build -- --campaign Content/Assets/Levels > artifacts/contracts.json
-          python -c "import json; solved=json.load(open('artifacts/contracts.json')); assert len(solved)==8 and all(c['conserved'] and all(d['delivered'] >= d['Minimum'] for d in c['depots']) for c in solved)"
+          python -c "import json; solved=json.load(open('artifacts/contracts.json')); assert solved[:8]==json.load(open('docs/evidence/v04-contracts.json')); assert len(solved)==9 and all(c['conserved'] and all(d['delivered'] >= d['Minimum'] for d in c['depots']+c.get('sources',[])) for c in solved)"
+          dotnet run --project Tools/LabRunner -c Release --no-build -- --compare Content/Assets/Scenarios/junction.json 10000 > artifacts/fairness.json
+          dotnet run --project Tools/LabRunner -c Release --no-build -- --compare Content/Assets/Scenarios/junction.json 10000 > artifacts/fairness.replay.json
+          python -c "import json; a=json.load(open('artifacts/fairness.json')); b=json.load(open('artifacts/fairness.replay.json')); assert [(x['hash'],x['metrics'],x['sources']) for x in a['results']]==[(x['hash'],x['metrics'],x['sources']) for x in b['results']]; assert a['results'][1]['deliverySpread'] < a['results'][0]['deliverySpread']"
       - name: Linux graphical smoke prerequisites
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth xdotool libgl1 libglx-mesa0 libopenal1
@@ -41,23 +44,28 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           set -o pipefail
-          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --smoke --screenshot "$(pwd)/artifacts/laboratory.png" | tee artifacts/gui-smoke.log
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --smoke --screenshot "$(pwd)/artifacts/laboratory.png" | tee artifacts/gui-smoke.log
           grep -q 'LAB-SMOKE OK' artifacts/gui-smoke.log
-          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --campaign-smoke --screenshot "$(pwd)/artifacts/campaign.png" | tee artifacts/campaign-smoke.log
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --campaign-smoke --screenshot "$(pwd)/artifacts/campaign.png" | tee artifacts/campaign-smoke.log
           grep -q 'CAMPAIGN-SMOKE OK' artifacts/campaign-smoke.log
-          timeout 45s xvfb-run -a -s "-screen 0 1280x800x24" env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --menu-smoke --screenshot "$(pwd)/artifacts/menu.png" | tee artifacts/menu-smoke.log
+          grep -Eq 'FEEDBACK-SMOKE OK.*peakParticles=[1-9][0-9]*' artifacts/campaign-smoke.log
+          timeout 45s xvfb-run -a -s "-screen 0 1280x800x24" env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --menu-smoke --screenshot "$(pwd)/artifacts/menu.png" | tee artifacts/menu-smoke.log
           grep -q 'MENU-SMOKE OK' artifacts/menu-smoke.log
+          grep -q 'FEEDBACK-SMOKE OK.*peakParticles=0.*reducedMotion=True.*soundEnabled=False' artifacts/menu-smoke.log
           grep -q 'CAMPAIGN-SMOKE OK' artifacts/menu-smoke.log
-          for level in 6 7 8; do
-            timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --campaign-smoke-level "$level" --screenshot "$(pwd)/artifacts/district-$level.png" | tee "artifacts/district-$level.log"
-            grep -q 'CAMPAIGN-SMOKE OK.*depotGoalsMet=True' "artifacts/district-$level.log"
+          for level in 6 7 8 9; do
+            timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --campaign-smoke-level "$level" --screenshot "$(pwd)/artifacts/district-$level.png" | tee "artifacts/district-$level.log"
+            grep -q 'CAMPAIGN-SMOKE OK.*depotGoalsMet=True, sourceGoalsMet=True' "artifacts/district-$level.log"
           done
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=invalid-driver LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --campaign-smoke-level 9 | tee artifacts/no-audio-smoke.log
+          grep -q 'CAMPAIGN-SMOKE OK.*contract=fair-junction.*sourceGoalsMet=True' artifacts/no-audio-smoke.log
+          grep -q 'FEEDBACK-SMOKE OK.*audioUnavailable=True' artifacts/no-audio-smoke.log
       - name: Package native executable (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           ./scripts/package.ps1 -Runtime win-x64
-          $archive = "artifacts/IndustrialDispatch-0.5.0-win-x64.zip"
+          $archive = "artifacts/IndustrialDispatch-0.6.0-win-x64.zip"
           Compress-Archive -Path "artifacts/package/win-x64/*" -DestinationPath $archive -Force
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $archive -Leaf)" | Set-Content "$archive.sha256" -Encoding ascii
@@ -67,21 +75,24 @@ jobs:
         run: |
           bash scripts/package.sh linux-x64
           set -o pipefail
-          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 ./artifacts/package/linux-x64/IndustrialDispatch --campaign-smoke | tee artifacts/packaged-smoke.log
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 ./artifacts/package/linux-x64/IndustrialDispatch --campaign-smoke | tee artifacts/packaged-smoke.log
           grep -q 'CAMPAIGN-SMOKE OK' artifacts/packaged-smoke.log
-          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 ./artifacts/package/linux-x64/IndustrialDispatch --campaign-smoke-level 8 | tee artifacts/packaged-district-smoke.log
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 ./artifacts/package/linux-x64/IndustrialDispatch --campaign-smoke-level 8 | tee artifacts/packaged-district-smoke.log
           grep -q 'CAMPAIGN-SMOKE OK.*contract=night-network.*depotGoalsMet=True' artifacts/packaged-district-smoke.log
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 ./artifacts/package/linux-x64/IndustrialDispatch --campaign-smoke-level 9 | tee artifacts/packaged-fairness-smoke.log
+          grep -q 'CAMPAIGN-SMOKE OK.*contract=fair-junction.*sourceGoalsMet=True' artifacts/packaged-fairness-smoke.log
+          grep -Eq 'FEEDBACK-SMOKE OK.*peakParticles=[1-9][0-9]*' artifacts/packaged-fairness-smoke.log
           timeout 45s xvfb-run -a -s "-screen 0 1280x800x24" bash scripts/smoke-input.sh "$(pwd)/artifacts/package/linux-x64/IndustrialDispatch" | tee artifacts/input-smoke.log
           grep -q 'INPUT-SMOKE OK' artifacts/input-smoke.log
           grep -q 'SETTINGS-INPUT OK' artifacts/input-smoke.log
           grep -q 'MENU-INPUT OK' artifacts/input-smoke.log
-          tar -czf artifacts/IndustrialDispatch-0.5.0-linux-x64.tar.gz -C artifacts/package/linux-x64 .
-          (cd artifacts && sha256sum IndustrialDispatch-0.5.0-linux-x64.tar.gz > IndustrialDispatch-0.5.0-linux-x64.tar.gz.sha256)
+          tar -czf artifacts/IndustrialDispatch-0.6.0-linux-x64.tar.gz -C artifacts/package/linux-x64 .
+          (cd artifacts && sha256sum IndustrialDispatch-0.6.0-linux-x64.tar.gz > IndustrialDispatch-0.6.0-linux-x64.tar.gz.sha256)
       - name: Upload standalone package
         uses: actions/upload-artifact@v4
         with:
-          name: industrial-dispatch-0.5-${{ matrix.os }}
-          path: artifacts/IndustrialDispatch-0.5.0-*
+          name: industrial-dispatch-0.6-${{ matrix.os }}
+          path: artifacts/IndustrialDispatch-0.6.0-*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

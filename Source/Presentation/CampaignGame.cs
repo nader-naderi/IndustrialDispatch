@@ -34,7 +34,7 @@ public sealed partial class CampaignGame : Game
     private readonly Dictionary<long, Point> _previousCargo = new();
     private IReadOnlyList<SourceRoute> _routes = Array.Empty<SourceRoute>();
     private int _inspectedRevision = -1;
-    private bool _showRoutes = true;
+    private bool _showRoutes = true, _showPressure = true;
     private int _index, _speed = 1, _frames, _smokeTickFrame = -1, _delivered;
     private double _clock, _pulse;
     private string _message = "PLAN YOUR ROUTE.  PRESS SPACE TO DISPATCH.";
@@ -108,7 +108,7 @@ public sealed partial class CampaignGame : Game
     }
     private void Begin(int index)
     {
-        _index = index; _session = new ContractSession(_catalog[index]);
+        _index = index; _session = new ContractSession(_catalog[index]); ResetFeedback();
         _clock = 0; _speed = 1; _recorded = false; _saveFailed = false; _delivered = 0; _keyboardCell = new Point(2,1); _keyboardMode = false; _previousCargo.Clear();
         _brush = Direction.East;
         _inspectedRevision = -1;
@@ -148,11 +148,11 @@ public sealed partial class CampaignGame : Game
     {
         if (_session.World.Metrics.Delivered > _delivered)
         {
-            _delivered = (int)_session.World.Metrics.Delivered; _pulse = _preferences.ReducedMotion?0:0.25;
+            DeliveryFeedback(); _delivered = (int)_session.World.Metrics.Delivered; _pulse = _preferences.ReducedMotion?0:0.25;
         }
         if (_session.Phase == ContractPhase.Won && !_recorded)
         {
-            _recorded = true;
+            _recorded = true; Cue(FeedbackCue.Complete);
             _progress.Record(_session.Contract.Id, _session.Result!.Value);
             if (_store != null)
             {
@@ -180,6 +180,7 @@ public sealed partial class CampaignGame : Game
     protected override void Update(GameTime gameTime)
     {
         _pulse = Math.Max(0,_pulse-gameTime.ElapsedGameTime.TotalSeconds);
+        UpdateFeedback((float)gameTime.ElapsedGameTime.TotalSeconds);
         if(_smoke)
         {
             if(AdvanceMenuSmoke())return;
@@ -190,7 +191,10 @@ public sealed partial class CampaignGame : Game
             if (_session.Phase==ContractPhase.Lost) throw new InvalidOperationException("Campaign smoke lost selected contract.");
             if (_frames>=34 && _session.Phase==ContractPhase.Won)
             {
-                Console.WriteLine($"CAMPAIGN-SMOKE OK: frames={_frames}, delivered={_session.Result!.Value.Delivered}, stars={_session.Result.Value.Stars}, score={_session.Result.Value.Score}, contract={_session.Contract.Id}, depotGoalsMet={_session.DepotGoalsMet}");
+                Console.WriteLine($"CAMPAIGN-SMOKE OK: frames={_frames}, delivered={_session.Result!.Value.Delivered}, stars={_session.Result.Value.Stars}, score={_session.Result.Value.Score}, contract={_session.Contract.Id}, depotGoalsMet={_session.DepotGoalsMet}, sourceGoalsMet={_session.SourceGoalsMet}");
+                Console.WriteLine($"FEEDBACK-SMOKE OK: audioAttempts={_audioAttempts}, audioPlayed={_audioPlayed}, audioUnavailable={_audioUnavailable}, peakParticles={_peakParticles}, reducedMotion={_preferences.ReducedMotion}, soundEnabled={_preferences.SoundEffects}");
+                if(!_preferences.ReducedMotion&&_peakParticles==0)throw new InvalidOperationException("No visual delivery feedback.");
+                if(_preferences.ReducedMotion&&_peakParticles!=0)throw new InvalidOperationException("Reduced motion created particles.");
                 Exit();
             }
             return;
@@ -224,6 +228,7 @@ public sealed partial class CampaignGame : Game
             if(Pressed(keys,Keys.N)||clicked&&StepButton.Contains(_cursor)){_clock=0;_session.SingleStep();}
             if(Pressed(keys,Keys.H)||clicked&&HintButton.Contains(_cursor))Hint();
             if(Pressed(keys,Keys.V)) _showRoutes = !_showRoutes;
+            if(Pressed(keys,Keys.T)) _showPressure = !_showPressure;
             if(Pressed(keys,Keys.U))
                 SetMessage(_session.Undo()?"EDIT UNDONE":"NO EDITS TO UNDO SINCE LAST TICK",_session.CanEdit?Mint:Yellow);
             if(clicked&&ResetButton.Contains(_cursor)) Begin(_index);
@@ -290,12 +295,13 @@ public sealed partial class CampaignGame : Game
 
     private void ApplyEdit(int x,int y,Direction? direction)
     {
+        int revision=_session.EditRevision;
         switch(_session.Edit(x,y,direction))
         {
-            case EditResult.Accepted: SetMessage("ROUTE EDITED",Mint);break;
-            case EditResult.BudgetExceeded: SetMessage("NO BELTS LEFT - REMOVE A BELT TO REFUND STOCK",Yellow);break;
-            case EditResult.Locked: SetMessage("FIXED STRUCTURE OR OCCUPIED BELT",Yellow);break;
-            case EditResult.NotPlanning: SetMessage("PAUSE THE SHIFT TO EDIT THE ROUTE",Yellow);break;
+            case EditResult.Accepted: if(_session.EditRevision!=revision){BurstAt(x,y,false);Cue(direction.HasValue?FeedbackCue.Build:FeedbackCue.Remove);} SetMessage("ROUTE EDITED",Mint);break;
+            case EditResult.BudgetExceeded: Cue(FeedbackCue.Rejected);SetMessage("NO BELTS LEFT - REMOVE A BELT TO REFUND STOCK",Yellow);break;
+            case EditResult.Locked: Cue(FeedbackCue.Rejected);SetMessage("FIXED STRUCTURE OR OCCUPIED BELT",Yellow);break;
+            case EditResult.NotPlanning: Cue(FeedbackCue.Rejected);SetMessage("PAUSE THE SHIFT TO EDIT THE ROUTE",Yellow);break;
         }
     }
 
@@ -357,7 +363,14 @@ public sealed partial class CampaignGame : Game
             if(tile.Kind==TileKind.Source)
             {
                 _art.Vehicle(_batch,r,_index+x+y,tile.Direction);
-                Text("IN",r.X+4,r.Y+4,1,Paper);
+                int sourceIndex=SourceIndex(x,y);
+                Text(sourceIndex>=0?$"IN {(char)('A'+sourceIndex)}":"IN",r.X+4,r.Y+4,1,Paper);
+                if(sourceIndex>=0)
+                {
+                    var goal=_session.Contract.SourceGoals[sourceIndex];long delivered=world.SourceAt(x,y).Delivered;
+                    Fill(new Rectangle(r.X+1,r.Bottom-12,r.Width-2,11),Ink);
+                    Text($"{delivered}/{goal.Minimum}",r.X+4,r.Bottom-10,1,delivered>=goal.Minimum?Mint:Yellow);
+                }
                 Arrow(new Rectangle(r.X+35,r.Y+3,19,19),tile.Direction,Paper);
             }
             if(tile.Kind==TileKind.Sink)
@@ -387,6 +400,13 @@ public sealed partial class CampaignGame : Game
                     }
                 }
             }
+            long wait=world.WaitAt(x,y);
+            if(_showPressure&&wait>=2)
+            {
+                Border(r,wait>=5?Red:Yellow,3);
+                Fill(new Rectangle(r.Right-29,r.Bottom-12,28,11),Ink);
+                Text($"W{Math.Min(wait,99)}",r.Right-27,r.Bottom-10,1,wait>=5?Red:Yellow);
+            }
             if(_session.ActiveHint is { } hint&&hint.X==x&&hint.Y==y)
             { Border(r,Yellow,3);Arrow(r,hint.Direction,Yellow); }
             if(!Terminal&&((_keyboardMode&&_keyboardCell.X==x&&_keyboardCell.Y==y)||(!_keyboardMode&&r.Contains(_cursor))))
@@ -406,6 +426,12 @@ public sealed partial class CampaignGame : Game
             var crate=new Rectangle(GridX+(int)(px*Cell)+Cell/2-14,GridY+(int)(py*Cell)+Cell/2-14,28,28);
             Fill(crate,new Color(127,83,39));_art.Freight(_batch,crate,id,_index);Border(crate,Yellow,1);
         }
+    }
+    private int SourceIndex(int x,int y)
+    {
+        var goals=_session.Contract.SourceGoals;
+        for(int i=0;i<goals.Count;i++)if(goals[i].X==x&&goals[i].Y==y)return i;
+        return -1;
     }
     private int DepotIndex(int x,int y)
     {
@@ -456,7 +482,16 @@ public sealed partial class CampaignGame : Game
         Bar(923,321,326,(float)(c.TickLimit-m.Tick)/c.TickLimit,m.Tick>c.TickLimit*.75?Red:Yellow);
         Text($"BELTS IN STOCK  {_session.BeltsRemaining} / {c.BeltBudget}",923,342,2,Paper);
         Bar(923,367,326,c.BeltBudget==0?0:(float)_session.BeltsRemaining/c.BeltBudget,Yellow);
-        if(c.DepotGoals.Count>0)
+        if(c.SourceGoals.Count>0)
+        {
+            for(int i=0;i<c.SourceGoals.Count;i++)
+            {
+                var goal=c.SourceGoals[i];long delivered=_session.World.SourceAt(goal.X,goal.Y).Delivered;
+                Text($"BAY {(char)('A'+i)}  {delivered} / {goal.Minimum}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
+            }
+            Text("ROUND ROBIN MERGE",923,440,2,Dim);
+        }
+        else if(c.DepotGoals.Count>0)
         {
             for(int i=0;i<c.DepotGoals.Count;i++)
             {
@@ -476,8 +511,8 @@ public sealed partial class CampaignGame : Game
         Button(RunButton,_session.Phase==ContractPhase.Running?"PAUSE":"RUN",Mint,!Terminal);
         Button(StepButton,"STEP",Paper,!Terminal);Button(HintButton,"HINT",Yellow,_session.CanEdit);
         Button(ResetButton,"RETRY",Paper);
-        if(c.DepotGoals.Count>0)Text($"TRANSIT {m.InTransit}  BLOCKED {m.BlockedMoves}  HINTS {_session.HintsUsed}",923,647,1,Dim);
-        Text(m.Conserved?"CARGO ACCOUNTED FOR":"CARGO BALANCE ERROR",923,c.DepotGoals.Count>0?660:649,1,m.Conserved?Mint:Red);
+        if(c.DepotGoals.Count>0||c.SourceGoals.Count>0)Text($"TRANSIT {m.InTransit}  BLOCKED {m.BlockedMoves}  HINTS {_session.HintsUsed}",923,647,1,Dim);
+        Text(m.Conserved?"CARGO ACCOUNTED FOR":"CARGO BALANCE ERROR",923,c.DepotGoals.Count>0||c.SourceGoals.Count>0?660:649,1,m.Conserved?Mint:Red);
     }
     private void Outcome()
     {
@@ -495,7 +530,7 @@ public sealed partial class CampaignGame : Game
         else
         {
             Text("CONTRACT FAILED",446,257,3,Red);
-            Text(_session.DepotGoalsMet?"TIME RAN OUT":"DEPOT QUOTA MISSED",420,313,3,Yellow);
+            Text(!_session.SourceGoalsMet?"BAY QUOTA MISSED":_session.DepotGoalsMet?"TIME RAN OUT":"DEPOT QUOTA MISSED",420,313,3,Yellow);
             Text($"DELIVERED {_session.World.Metrics.Delivered} / {_session.Contract.DeliveryGoal}",430,366,2,Dim);
             Text("RETRY AND RETHINK THE ROUTE.",430,408,2,Paper);
             Button(NextButton,"RETRY CONTRACT",Yellow);
@@ -506,17 +541,18 @@ public sealed partial class CampaignGame : Game
     private void DrawGameplay()
     {
         Fill(new Rectangle(0,0,W,77),Panel);Fill(new Rectangle(0,75,W,2),Yellow);
-        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.5",28,49,2,Dim);
+        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.6",28,49,2,Dim);
         Text($"CONTRACT {_index+1:00} / {_catalog.Count:00}",945,18,2,Paper);
         Text(_session.Phase.ToString(),945,45,2,_session.Phase==ContractPhase.Running?Mint:Yellow);
         Text(_session.Contract.Title,28,96,3,Paper);
-        Text(_session.Contract.Theme==ContractTheme.NightCity?"NIGHT CITY":_session.Contract.Theme.ToString(),945,96,2,Dim);
+        Text(_session.World.Policy==ArbitrationPolicy.RoundRobin?"FAIR MERGE":_session.Contract.Theme==ContractTheme.NightCity?"NIGHT CITY":_session.Contract.Theme.ToString(),945,96,2,Dim);
+        Text(_showPressure?"W: CONSECUTIVE WAIT":"PRESSURE OFF - T",945,124,1,Yellow);
         Wrap(_session.Contract.Brief,28,124,138,1,Dim);
-        Board();Sidebar();
+        Board();DrawFeedback();Sidebar();
         Text(_message,28,683,2,_messageColor);
         PlanningGuide();
         Text("L/R MOUSE BUILD/REMOVE   ARROWS P/DEL   SPACE RUN/PAUSE   N STEP   H HINT",28,732,2,Paper);
-        Text("WHEEL / 1-4 BRUSH   U UNDO   V ROUTES   R RETRY   TAB CONTRACT   +/- SPEED   ESC MENU",28,750,2,Dim);
+        Text("WHEEL / 1-4 BRUSH  U UNDO  V ROUTES  T PRESSURE  R RETRY  TAB CONTRACT  +/- SPEED  ESC MENU",28,750,2,Dim);
         int total=0;for(int i=0;i<_catalog.Count;i++)if(_progress.Best.TryGetValue(_catalog[i].Id,out var best))total+=best.Stars;
         Text($"CAMPAIGN STARS  {total} / {_catalog.Count*3}      COMPLETE CONTRACTS TO UNLOCK THE NEXT SHIFT",28,770,2,Yellow);
         if(Terminal)Outcome();
@@ -558,6 +594,6 @@ public sealed partial class CampaignGame : Game
     }
     protected override void UnloadContent()
     {
-        _font.Dispose();_canvas.Dispose();_pixel.Dispose();_batch.Dispose();base.UnloadContent();
+        DisposeFeedback();_font.Dispose();_canvas.Dispose();_pixel.Dispose();_batch.Dispose();base.UnloadContent();
     }
 }

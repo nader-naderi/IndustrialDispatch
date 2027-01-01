@@ -1,4 +1,4 @@
-# Industrial Dispatch v0.5 — Player guide
+# Industrial Dispatch v0.6 — Player guide
 
 ## Launch
 
@@ -32,6 +32,17 @@ unrestricted simulation mode. No internet connection or account is required.
 
 Existing completed contracts and stars remain intact. Complete the fifth contract to unlock the warehouse.
 
+## Fair junction (contract 9)
+
+Repair three gaps in a shared feeder route. Both marked loading bays must deliver
+at least nine crates and total deliveries must reach twenty. Fair merge rotates
+among currently eligible incoming cells at a destination; it does not invent
+capacity. The source quotas count deliveries by original loading bay regardless
+of which route the crate took. Yellow W markers mean two or more consecutive
+blocked ticks; red means five or more. Press T to hide or reveal the pressure
+overlay. The number caps its display at 99, not the underlying measurement.
+Use the Contract Board's page buttons or Page Up / Page Down for the ninth shift.
+
 ## Keyboard and mouse
 
 - Scroll up/down over the board or compass to rotate clockwise/counterclockwise (wraps); 1–4 and compass buttons still select directions directly. Left mouse paints, right mouse removes. Arrow keys
@@ -39,16 +50,16 @@ Existing completed contracts and stars remain intact. Complete the fifth contrac
 - Space runs/pauses, N steps, H reveals a hint (costs a star and score), R retries,
   Tab cycles unlocked contracts, +/- changes simulation speed, Esc opens the shift menu.
 - U undoes the last successful route edit since the last simulation tick;
-  stock is restored and hint penalties remain. V toggles the route check.
+  stock is restored and hint penalties remain. V toggles the route check; T toggles live pressure.
 - Retry does not erase previously recorded best results. Focus loss pauses a shift.
 
 ## Menus and display
 
-- Use arrow keys (Up/Down; Left/Right for contract cards or setting values), Tab, and Enter/Space, or click a card.
+- Use arrow keys (Up/Down; Left/Right for contract cards or setting values; Page Up/Down for contract pages), Tab, and Enter/Space, or click a card.
 - Choose Continue to start the first incomplete shift. Finished campaigns can replay the last contract; all unlocked contracts remain available in the contract board.
 - On the contract board, locked cards cannot start a session. Esc or Back returns to the Dispatch Center.
 - In Settings, choose 960×600, 1280×800 or 1600×1000. Oversized presets fall back to a smaller available size. The window can be dragged to a different aspect ratio; the 16:10 canvas is letterboxed, not stretched.
-- Route Guide controls the default route diagnostics; Reduced Motion turns off cargo interpolation and delivery pulses without changing simulation ticks.
+- Route Guide controls the default route diagnostics; Reduced Motion turns off cargo interpolation, delivery pulses and particles without changing simulation ticks. Sound Effects toggles short original non-musical build, removal, denied edit, delivery and completion cues. Audio failure does not stop the shift.
 - Apply and Back saves preferences; Esc/Cancel discards un-applied edits. Settings persist separately in IndustrialDispatch/settings.json.
 - In a shift, Esc opens a pause menu. Resume leaves the simulation paused until Space. Returning to center or quitting discards the incomplete shift, not completed best results.
 

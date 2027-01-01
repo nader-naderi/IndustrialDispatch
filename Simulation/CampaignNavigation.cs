@@ -13,7 +13,7 @@ public sealed class CampaignNavigation
     public int Selection { get; private set; }
     public int Count => Screen switch
     {
-        CampaignScreen.Home => 4, CampaignScreen.Settings => 4,
+        CampaignScreen.Home => 4, CampaignScreen.Settings => 5,
         CampaignScreen.Contracts => _catalog.Count, CampaignScreen.Pause => 3, _ => 0
     };
     public CampaignNavigation(CampaignCatalog catalog, CampaignProgress progress)
@@ -23,6 +23,13 @@ public sealed class CampaignNavigation
     public void Move(int delta)
     {
         if (Count > 0) Selection=((Selection+delta)%Count+Count)%Count;
+    }
+    public void MovePage(int delta)
+    {
+        if(Screen!=CampaignScreen.Contracts)return;
+        int pages=(Count+7)/8;
+        int page=Math.Clamp(Selection/8+delta,0,pages-1);
+        Selection=Math.Min(page*8+Selection%8,Count-1);
     }
     private void Open(CampaignScreen screen,int selection=0) { Screen=screen; Selection=selection; }
     public void BeginPlaying() => Open(CampaignScreen.Playing);
@@ -48,7 +55,7 @@ public sealed class CampaignNavigation
                 if(!_progress.IsUnlocked(_catalog,Selection)) return new(MenuAction.Locked,Selection);
                 int index=Selection; BeginPlaying(); return new(MenuAction.StartContract,index);
             case CampaignScreen.Settings:
-                return Selection==3?new(MenuAction.ApplySettings):new(MenuAction.SettingsEdit,Selection);
+                return Selection==4?new(MenuAction.ApplySettings):new(MenuAction.SettingsEdit,Selection);
             case CampaignScreen.Pause:
                 if(Selection==0) BeginPlaying();
                 else if(Selection==1) Home();
