@@ -81,7 +81,7 @@ not an assertion of optimal scheduling or fairness. See [architecture](docs/ARCH
 
 ## Case study and development
 
-Read the [AI-assisted engineering case study](docs/CASE_STUDY.md), [scenario
+Read the [technical white paper](docs/WHITEPAPER.md), [online architecture atlas](docs/DIAGRAMS.md), [AI-assisted engineering case study](docs/CASE_STUDY.md), [scenario
 format](docs/SCENARIOS.md), [asset credits](THIRD_PARTY_ASSETS.md) and
 [roadmap](docs/ROADMAP.md). The initial project setup and first rendering were
 performed by Nader Naderi; the laboratory implementation, tests and documentation
