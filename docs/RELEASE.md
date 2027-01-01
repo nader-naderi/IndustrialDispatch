@@ -64,3 +64,12 @@ downloaded from successful workflow runs. No public release has been created.
 
 The release candidate is playable, not a claim of market readiness. Do not mark
 the unchecked gates passed based on test counts alone.
+
+## v0.3 development gate
+
+The owner reported playing v0.2 and liking it; this is qualitative owner
+feedback, not an independent usability study or proof of a packaged Windows
+launch. v0.3 preserves the existing campaign and adds route inspection and
+bounded undo. Local Linux build and 47 unit/regression cases passed; the
+graphical smoke rendered the planning view and finished the first contract.
+[Details and actual screenshot](ROUTE_PLANNING.md).

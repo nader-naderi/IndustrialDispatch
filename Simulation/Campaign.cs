@@ -64,6 +64,10 @@ public sealed class ContractSession
     private readonly Tile[] _initial;
     private readonly DispatchWorld _world;
     private readonly HashSet<(int,int)> _built = new();
+    private readonly Stack<(int X,int Y,Direction? Before)> _undo = new();
+    private const int UndoLimit = 256;
+    public bool CanUndo => CanEdit && _undo.Count > 0;
+    public int EditRevision { get; private set; }
     public Contract Contract { get; }
     public ContractPhase Phase { get; private set; } = ContractPhase.Planning;
     public IReadOnlyDispatchWorld World => _world;
@@ -79,17 +83,43 @@ public sealed class ContractSession
         _initial = contract.Scenario.CopyTiles();
         _world = new DispatchWorld(contract.Scenario);
     }
-    public EditResult Edit(int x, int y, Direction? direction)
+    public EditResult Edit(int x, int y, Direction? direction) => ApplyEdit(x,y,direction,remember:true);
+    private EditResult ApplyEdit(int x, int y, Direction? direction, bool remember)
     {
         if (!CanEdit) return EditResult.NotPlanning;
         if (!_world.Contains(x,y)) return EditResult.OutOfBounds;
         var original = _initial[y * _world.Width + x];
         bool newBelt = original.Kind == TileKind.Floor && direction.HasValue;
         if (newBelt && !_built.Contains((x,y)) && BeltsRemaining == 0) return EditResult.BudgetExceeded;
+        Tile before = _world.TileAt(x,y);
         if (!_world.TrySetBelt(x,y,direction)) return EditResult.Locked;
+        if (before != _world.TileAt(x,y))
+        {
+            EditRevision++;
+            if (remember)
+            {
+                // A bounded history, with no entries for held-button duplicate edits.
+                if (_undo.Count >= UndoLimit)
+                {
+                    var newest = _undo.Take(UndoLimit-1).Reverse().ToArray();
+                    _undo.Clear();
+                    foreach (var entry in newest) _undo.Push(entry);
+                }
+                _undo.Push((x,y,before.Kind == TileKind.Belt ? before.Direction : null));
+            }
+        }
         if (newBelt) _built.Add((x,y)); else _built.Remove((x,y));
         if (ActiveHint is { } hint && hint.X == x && hint.Y == y && hint.Direction == direction) ActiveHint = null;
         return EditResult.Accepted;
+    }
+    public bool Undo()
+    {
+        if (!CanUndo) return false;
+        var entry = _undo.Peek();
+        if (ApplyEdit(entry.X,entry.Y,entry.Before,remember:false) != EditResult.Accepted)
+            return false;
+        _undo.Pop();
+        return true;
     }
     public bool TryEdit(int x, int y, Direction? direction) => Edit(x,y,direction) == EditResult.Accepted;
     public bool ToggleRun()
@@ -126,6 +156,8 @@ public sealed class ContractSession
     }
     private void Tick()
     {
+        // Never undo changes across a simulation tick (cargo may have moved).
+        _undo.Clear();
         _world.Step();
         var metrics = _world.Metrics;
         if (metrics.Delivered >= Contract.DeliveryGoal)

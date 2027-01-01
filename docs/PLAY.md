@@ -1,4 +1,4 @@
-# Industrial Dispatch v0.2 — Player guide
+# Industrial Dispatch v0.3 — Player guide
 
 ## Launch
 
@@ -13,9 +13,11 @@ unrestricted simulation mode. No internet connection or account is required.
 
 ## Your first contract
 
-1. Choose East with 2. Click the three missing floor tiles in the first two
-   delivery lanes; the highlighted arrow shows your current brush.
-2. Check stock remaining and delivery deadline. Press Space or the Run button.
+1. Choose East with 2. Look for red-bordered route breaks. Click the missing
+   floor tiles in the first two delivery lanes. The route check shows how many
+   loading bays have a directed path to a depot.
+2. Check stock, connected bays and delivery deadline. Connected routes can still
+   congest; only dispatching proves that your plan meets the goal. Press Space or the Run button.
 3. Watch crates reach OUT depots and the delivery meter fill.
 4. Pause and change routes as needed. N moves exactly one simulation tick.
 5. Win the contract to unlock the next one. Enter advances. R retries.
@@ -26,6 +28,8 @@ unrestricted simulation mode. No internet connection or account is required.
   move the focus cursor; P places and Delete removes with keyboard only.
 - Space runs/pauses, N steps, H reveals a hint (costs a star and score), R retries,
   Tab cycles unlocked contracts, +/- changes simulation speed, Esc exits.
+- U undoes the last successful route edit since the last simulation tick;
+  stock is restored and hint penalties remain. V toggles the route check.
 - Retry does not erase previously recorded best results. Focus loss pauses a shift.
 
 ## Progress
