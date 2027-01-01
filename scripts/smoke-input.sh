@@ -56,6 +56,21 @@ result=data["Best"]["repair"]
 assert result["Stars"]==3 and result["Score"]>0
 print("INPUT-SMOKE OK:",json.dumps(result))
 PY
-xdotool key --clearmodifiers Escape
+# The game samples held key state once per Update. A key press and release
+# in the same frame can be missed; keep Escape down across several frames.
+xdotool windowfocus --sync "$window"
+xdotool keydown --clearmodifiers Escape
+sleep .35
+xdotool keyup Escape
+for _ in $(seq 1 30); do
+  if ! kill -0 "$pid" 2>/dev/null; then break; fi
+  sleep .2
+done
+if kill -0 "$pid" 2>/dev/null; then
+  cat "$sandbox/game.log"
+  echo "Saved win verified, but normal Escape shutdown did not complete."
+  exit 1
+fi
 wait "$pid"
 pid=""
+echo "INPUT-SMOKE CLEAN EXIT"
