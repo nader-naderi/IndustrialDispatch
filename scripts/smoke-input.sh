@@ -40,7 +40,16 @@ xdotool key --clearmodifiers 2
 paint 296 250
 paint 356 250
 paint 356 370
-xdotool key --clearmodifiers space
+# Undo the last painted cell, then re-place it. The resulting saved
+# three-star victory proves undo did not consume stock or hints.
+xdotool keydown --clearmodifiers u
+sleep .2
+xdotool keyup u
+sleep .15
+paint 356 370
+xdotool keydown --clearmodifiers space
+sleep .2
+xdotool keyup space
 save="$sandbox/IndustrialDispatch/progress.json"
 for _ in $(seq 1 80); do
   [[ -s "$save" ]] && break

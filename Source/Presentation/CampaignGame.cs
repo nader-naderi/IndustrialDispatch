@@ -30,13 +30,16 @@ public sealed class CampaignGame : Game
     private ProgressStore? _store;
     private ContractSession _session = null!;
     private readonly Dictionary<long, Point> _previousCargo = new();
+    private IReadOnlyList<SourceRoute> _routes = Array.Empty<SourceRoute>();
+    private int _inspectedRevision = -1;
+    private bool _showRoutes = true;
     private int _index, _speed = 1, _frames, _smokeTickFrame = -1, _delivered;
     private double _clock, _pulse;
     private string _message = "PLAN YOUR ROUTE.  PRESS SPACE TO DISPATCH.";
     private Direction _brush = Direction.East;
     private KeyboardState _previousKeys;
     private MouseState _previousMouse;
-    private bool _recorded, _captured, _saveFailed;
+    private bool _recorded, _captured, _saveFailed, _smokePrepared;
     private Point _cursor, _keyboardCell;
     private bool _keyboardMode;
     private Color _messageColor = Dim;
@@ -69,19 +72,39 @@ public sealed class CampaignGame : Game
         }
         Begin(_progress.FirstUnfinished(_catalog));
         if (warning != null) SetMessage(warning,Yellow);
-        if (_smoke)
-        {
-            Begin(0);
+        if (_smoke) Begin(0);
+    }
+    private void PrepareSmokeRoute()
+    {
             foreach (var route in _session.Contract.Hints)
                 if (!_session.TryEdit(route.X,route.Y,route.Direction)) throw new InvalidOperationException("Campaign smoke could not route hint.");
+            RefreshRoutes();
+            if (System.Linq.Enumerable.Any(_routes,r=>!r.Connected))
+                throw new InvalidOperationException("Campaign smoke topology is incomplete.");
+            if (!_session.Undo()) throw new InvalidOperationException("Campaign smoke undo failed.");
+            RefreshRoutes();
+            if (!System.Linq.Enumerable.Any(_routes,r=>!r.Connected))
+                throw new InvalidOperationException("Campaign smoke undo did not change coverage.");
+            var last = _session.Contract.Hints[_session.Contract.Hints.Count-1];
+            if (!_session.TryEdit(last.X,last.Y,last.Direction)) throw new InvalidOperationException("Campaign smoke redo edit failed.");
+            RefreshRoutes();
             _session.ToggleRun(); SetMessage("SCRIPTED REPAIR - DISPATCH RUNNING",Mint);
-        }
+        _smokePrepared = true;
     }
     private void Begin(int index)
     {
         _index = index; _session = new ContractSession(_catalog[index]);
         _clock = 0; _speed = 1; _recorded = false; _saveFailed = false; _delivered = 0; _keyboardCell = new Point(2,1); _keyboardMode = false; _previousCargo.Clear();
+        _brush = Direction.East;
+        _inspectedRevision = -1;
+        RefreshRoutes();
         SetMessage("PLAN YOUR ROUTE. PRESS SPACE TO DISPATCH.", Dim);
+    }
+    private void RefreshRoutes()
+    {
+        if (_inspectedRevision == _session.EditRevision) return;
+        _routes = RouteInspection.Inspect(_session.World);
+        _inspectedRevision = _session.EditRevision;
     }
     private void SetMessage(string text, Color color) { _message=text; _messageColor=color; }
     private bool Pressed(KeyboardState keys, Keys key) => keys.IsKeyDown(key) && !_previousKeys.IsKeyDown(key);
@@ -143,6 +166,9 @@ public sealed class CampaignGame : Game
         _pulse = Math.Max(0,_pulse-gameTime.ElapsedGameTime.TotalSeconds);
         if(_smoke)
         {
+            // Render one real unedited planning frame before solving.
+            if (_frames == 0) return;
+            if (!_smokePrepared) PrepareSmokeRoute();
             if (_smokeTickFrame != _frames) { _smokeTickFrame = _frames; AdvanceFrame(); CheckOutcome(); }
             if (_session.Phase==ContractPhase.Lost) throw new InvalidOperationException("Campaign smoke lost first contract.");
             if (_frames>=34 && _session.Phase==ContractPhase.Won)
@@ -169,6 +195,9 @@ public sealed class CampaignGame : Game
             if(Pressed(keys,Keys.Space)||clicked&&RunButton.Contains(_cursor)) Toggle();
             if(Pressed(keys,Keys.N)||clicked&&StepButton.Contains(_cursor)){_clock=0;_session.SingleStep();}
             if(Pressed(keys,Keys.H)||clicked&&HintButton.Contains(_cursor))Hint();
+            if(Pressed(keys,Keys.V)) _showRoutes = !_showRoutes;
+            if(Pressed(keys,Keys.U))
+                SetMessage(_session.Undo()?"EDIT UNDONE":"NO EDITS TO UNDO SINCE LAST TICK",_session.CanEdit?Mint:Yellow);
             if(clicked&&ResetButton.Contains(_cursor)) Begin(_index);
             if(Pressed(keys,Keys.D1))_brush=Direction.North;
             if(Pressed(keys,Keys.D2))_brush=Direction.East;
@@ -205,6 +234,7 @@ public sealed class CampaignGame : Game
                 int count=0;
                 while(_clock>=period&&count++<120&&_session.Phase==ContractPhase.Running){_clock-=period;AdvanceFrame();}
             }
+            RefreshRoutes();
             CheckOutcome();
         }
         _previousKeys=keys;_previousMouse=mouse;
@@ -292,6 +322,19 @@ public sealed class CampaignGame : Game
             if(tile.Kind is TileKind.Source or TileKind.Belt)Arrow(r,tile.Direction,tile.Kind==TileKind.Source?Paper:Mint);
             if(tile.Kind==TileKind.Source)Text("IN",r.X+4,r.Y+4,1,Paper);
             if(tile.Kind==TileKind.Sink){Fill(new Rectangle(r.X+8,r.Y+8,r.Width-16,r.Height-16),new Color(109,79,35));Border(new Rectangle(r.X+8,r.Y+8,r.Width-16,r.Height-16),_pulse>0?Paper:Yellow,_pulse>0?3:2);Text("OUT",r.X+11,r.Y+23,2,Yellow);}
+            if(_showRoutes && _session.CanEdit)
+            {
+                foreach(var route in _routes)
+                {
+                    if(route.Source == new GridCell(x,y))
+                        Border(r,route.Connected?Mint:Yellow,3);
+                    if(!route.Connected && route.End == new GridCell(x,y))
+                    {
+                        Border(r,Red,3);
+                        Text(route.Status.ToString(),r.X+4,r.Y+45,1,Red);
+                    }
+                }
+            }
             if(_session.ActiveHint is { } hint&&hint.X==x&&hint.Y==y)
             { Border(r,Yellow,3);Arrow(r,hint.Direction,Yellow); }
             if(!Terminal&&((_keyboardMode&&_keyboardCell.X==x&&_keyboardCell.Y==y)||(!_keyboardMode&&r.Contains(_cursor))))
@@ -311,6 +354,36 @@ public sealed class CampaignGame : Game
             var crate=new Rectangle(GridX+(int)(px*Cell)+Cell/2-14,GridY+(int)(py*Cell)+Cell/2-14,28,28);
             Fill(crate,new Color(127,83,39));_batch.Draw(_freight,crate,Color.White);Border(crate,Yellow,1);
         }
+    }
+    private void PlanningGuide()
+    {
+        if (!_showRoutes)
+        {
+            Text("ROUTE CHECK OFF - V TO SHOW",28,707,2,Dim);
+            return;
+        }
+        int connected=0;
+        SourceRoute? firstProblem=null;
+        foreach(var route in _routes)
+        {
+            if(route.Connected) connected++;
+            else if(firstProblem is null) firstProblem=route;
+        }
+        string message;
+        if(firstProblem is { } problem)
+            message = problem.Status switch
+            {
+                RouteEnd.Gap => "FILL THE GAP ON A BELT PATH. AIM ARROWS FROM IN TO OUT.",
+                RouteEnd.Wall => "A BELT POINTS AT A WALL. TURN THE ROUTE AROUND IT.",
+                RouteEnd.OffMap => "A BELT POINTS OFF THE MAP. REDIRECT IT.",
+                RouteEnd.Source => "ONE ROUTE POINTS INTO AN IN BAY. REDIRECT IT.",
+                RouteEnd.Loop => "CARGO PATH LOOPS BACK. CHANGE A BELT TO REACH OUT.",
+                _ => "CHECK THE ROUTE."
+            };
+        else message = _session.CanEdit
+            ? "ALL BAYS CONNECTED. RUN TO TEST THE DEADLINE."
+            : "ALL BAYS CONNECTED. DELIVERY RATE STILL MATTERS.";
+        Text($"ROUTES {connected}/{_routes.Count}  {message}",28,707,2,firstProblem is null?Mint:Yellow);
     }
     private void Sidebar()
     {
@@ -363,19 +436,26 @@ public sealed class CampaignGame : Game
     {
         GraphicsDevice.SetRenderTarget(_canvas); GraphicsDevice.Clear(Ink);_batch.Begin(samplerState:SamplerState.PointClamp);
         Fill(new Rectangle(0,0,W,77),Panel);Fill(new Rectangle(0,75,W,2),Yellow);
-        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.2",28,49,2,Dim);
+        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.3",28,49,2,Dim);
         Text($"CONTRACT {_index+1:00} / {_catalog.Count:00}",945,18,2,Paper);
         Text(_session.Phase.ToString(),945,45,2,_session.Phase==ContractPhase.Running?Mint:Yellow);
         Text(_session.Contract.Title,28,96,3,Paper);
         Wrap(_session.Contract.Brief,28,124,138,1,Dim);
         Board();Sidebar();
-        Text(_message,28,690,2,_messageColor);
-        Text("LEFT/RIGHT MOUSE OR ARROWS + P/DEL    SPACE RUN-PAUSE    N STEP    H HINT    R RETRY    TAB CONTRACT    +/- SPEED",28,724,1,Dim);
+        Text(_message,28,683,2,_messageColor);
+        PlanningGuide();
+        Text("LEFT/RIGHT MOUSE OR ARROWS + P/DEL    SPACE RUN-PAUSE    N STEP    H HINT    U UNDO    V ROUTES",28,733,1,Dim);
+        Text("R RETRY    TAB CONTRACT    +/- SPEED",28,748,1,Dim);
         int total=0;for(int i=0;i<_catalog.Count;i++)if(_progress.Best.TryGetValue(_catalog[i].Id,out var best))total+=best.Stars;
-        Text($"CAMPAIGN STARS  {total} / {_catalog.Count*3}      COMPLETE CONTRACTS TO UNLOCK THE NEXT SHIFT",28,753,2,Yellow);
+        Text($"CAMPAIGN STARS  {total} / {_catalog.Count*3}      COMPLETE CONTRACTS TO UNLOCK THE NEXT SHIFT",28,770,2,Yellow);
         if(Terminal)Outcome();
         _batch.End();_frames++;
         GraphicsDevice.SetRenderTarget(null);
+        if(_smoke&&_frames==1&&_screenshot!=null)
+        {
+            using var planning = File.Create(Path.ChangeExtension(_screenshot,"planning.png"));
+            _canvas.SaveAsPng(planning,W,H);
+        }
         if(_smoke&&!_captured&&_frames>=12&&_screenshot!=null)
         {
             using var stream=File.Create(_screenshot);_canvas.SaveAsPng(stream,W,H);_captured=true;

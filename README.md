@@ -7,12 +7,12 @@ and meet a delivery deadline. Earn three-star ratings, improve your routes, and
 unlock the next shift. A separate laboratory makes the same simulation measurable,
 testable and reproducible.
 
-> **v0.2 playable campaign / release candidate.** The original v0.1 laboratory
+> **v0.3 route planning and onboarding preview.** The original v0.1 laboratory
 > remains available. Automated verification and package builds are evidence of
 > engineering readiness, not a claim that external playtesting or commercial
 > release is complete.
 
-![Actual campaign simulation screenshot](docs/media/campaign.png)
+![Actual v0.3 planning screenshot: route breaks and connected bay counter](docs/media/route-planning.png)
 
 ## Play
 
@@ -30,7 +30,7 @@ meter progresses. Pause to change the route or single-step. Win to unlock the ne
 contract. Improvement earns more points, and each puzzle has a tested three-star
 reference solution. A hint highlights one missing segment but costs a star and
 score. The stock budget applies only to extra belt cells; removing an added empty
-belt refunds it. Fixed structures and occupied belts cannot be deleted.
+belt refunds it. Fixed structures and occupied belts cannot be deleted. The optional route check traces each loading bay to its actual destination, identifies gaps and loops, and never guarantees throughput. Undo restores an edit and stock before the next tick.
 
 | Control | Action |
 |---|---|
@@ -39,6 +39,7 @@ belt refunds it. Fixed structures and occupied belts cannot be deleted.
 | Arrow keys + P / Delete | Move cursor and place / remove without mouse |
 | Space / N | Play or pause / step |
 | H | Reveal one directional hint |
+| U / V | Undo most recent edit (before next tick) / toggle route check |
 | R / Tab | Retry / cycle unlocked contracts |
 | + / - | Speed up / slow down |
 | Enter | Advance after winning, retry after losing |
@@ -118,6 +119,7 @@ player feedback are outstanding. [Release checklist](docs/RELEASE.md).
 ## Evidence and case study
 
 - [v0.2 campaign rules, mechanics and architecture](docs/CAMPAIGN.md)
+- [v0.3 route planning, undo and topology inspection](docs/ROUTE_PLANNING.md)
 - [v0.2 reference-route results](docs/evidence/campaign-contracts.json)
 - [v0.1 technical white paper](docs/WHITEPAPER.md) and [online architecture atlas](docs/DIAGRAMS.md)
 - [Original engineering case study](docs/CASE_STUDY.md), [baseline lab evidence](docs/evidence/local-linux.json)
