@@ -18,10 +18,10 @@ public sealed class CampaignTests
         return session;
     }
 
-    [Fact] public void AllEightAuthoredContractsAreSolvableWithinBudgetAndDeadline()
+    [Fact] public void AllNineAuthoredContractsAreSolvableWithinBudgetAndDeadline()
     {
         var catalog = Load();
-        Assert.Equal(8, catalog.Count);
+        Assert.Equal(9, catalog.Count);
         foreach (var level in catalog.Levels)
         {
             var play = Solve(level);
@@ -34,6 +34,7 @@ public sealed class CampaignTests
             Assert.True(play.Result.Value.BeltsUsed <= level.BeltBudget);
             Assert.True(play.World.Metrics.Conserved);
             Assert.True(play.DepotGoalsMet);
+            Assert.True(play.SourceGoalsMet);
         }
     }
 

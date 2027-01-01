@@ -7,6 +7,11 @@ public readonly record struct DispatchMetrics(long Tick, long Spawned, long Deli
     public bool Conserved => Spawned == Delivered + InTransit;
 }
 
+public readonly record struct SourceMetrics(int X, int Y, long Spawned, long Delivered, long BlockedMoves, long MaxConsecutiveWait)
+{
+    public long InTransit => Spawned - Delivered;
+}
+
 public interface IReadOnlyDispatchWorld
 {
     int Width { get; }
@@ -18,12 +23,15 @@ public interface IReadOnlyDispatchWorld
     Tile TileAt(int x, int y);
     long CargoAt(int x, int y);
     long DeliveredAt(int x, int y);
+    ArbitrationPolicy Policy { get; }
+    SourceMetrics SourceAt(int x,int y);
+    long WaitAt(int x,int y);
     string StateHash();
 }
 
 /// <summary>
 /// A fixed-tick, single-threaded simulation. Decisions read tick-start occupancy;
-/// row-major order resolves destination contention. Sources spawn after moves.
+/// row-major or per-destination round-robin resolves contention. Sources spawn after moves.
 /// </summary>
 public sealed class DispatchWorld : IReadOnlyDispatchWorld
 {
@@ -31,17 +39,27 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
     private readonly Tile[] _tiles;
     private long[] _current;
     private long[] _next;
-    private readonly bool[] _reserved;
+    private readonly int[] _winner, _lastWinner, _targets;
+    private int[] _origin, _nextOrigin;
+    private long[] _wait, _nextWait;
+    private readonly long[] _sourceSpawned, _sourceDelivered, _sourceBlocked, _sourceMaxWait;
+    public ArbitrationPolicy Policy { get; }
     private readonly long[] _depotDeliveries;
     private long _tick, _spawned, _delivered, _blocked;
     private int _inTransit;
-    public DispatchWorld(Scenario scenario)
+    public DispatchWorld(Scenario scenario, ArbitrationPolicy? policy = null)
     {
         _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
         _tiles = scenario.CopyTiles();
         _current = new long[_tiles.Length];
         _next = new long[_tiles.Length];
-        _reserved = new bool[_tiles.Length];
+        Policy=policy??scenario.Policy;
+        if(!Enum.IsDefined(Policy))throw new ArgumentOutOfRangeException(nameof(policy));
+        int size=_tiles.Length;
+        _winner=new int[size];_lastWinner=new int[size];_targets=new int[size];
+        Array.Fill(_lastWinner,-1);
+        _origin=new int[size];_nextOrigin=new int[size];_wait=new long[size];_nextWait=new long[size];
+        _sourceSpawned=new long[size];_sourceDelivered=new long[size];_sourceBlocked=new long[size];_sourceMaxWait=new long[size];
         _depotDeliveries = new long[_tiles.Length];
     }
 
@@ -57,6 +75,14 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
     /// <summary>Cumulative deliveries at this cell; non-depot cells always return zero.</summary>
     public long DeliveredAt(int x, int y) => _depotDeliveries[Index(x, y)];
 
+    public long WaitAt(int x,int y) { int i=Index(x,y);return _current[i]==0?0:_wait[i]; }
+    public SourceMetrics SourceAt(int x,int y)
+    {
+        int i=Index(x,y);
+        if(_tiles[i].Kind!=TileKind.Source)throw new ArgumentException("Expected a source cell.");
+        return new(x,y,_sourceSpawned[i],_sourceDelivered[i],_sourceBlocked[i],_sourceMaxWait[i]);
+    }
+
     public bool TrySetBelt(int x, int y, Direction? direction)
     {
         if (!Contains(x, y) || direction.HasValue && !Enum.IsDefined(direction.Value)) return false;
@@ -68,47 +94,80 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
         return true;
     }
 
+    private int Target(int i)
+    {
+        Tile tile=_tiles[i];
+        if(tile.Kind is not (TileKind.Belt or TileKind.Source))throw new InvalidOperationException("Invalid occupied tile.");
+        var (dx,dy)=tile.Direction switch
+        {
+            Direction.North=>(0,-1),Direction.East=>(1,0),Direction.South=>(0,1),Direction.West=>(-1,0),
+            _=>throw new InvalidOperationException("Invalid direction.")
+        };
+        int x=i%Width+dx,y=i/Width+dy;
+        if(!Contains(x,y))return -1;
+        int target=y*Width+x;
+        return _current[target]==0&&_tiles[target].Kind is TileKind.Belt or TileKind.Sink?target:-1;
+    }
+
+    // Row-major remains the first eligible contender. Round-robin chooses the
+    // earliest eligible index strictly after the last grant, wrapping if needed.
+    // The ordering is by input cell, not cargo ID; empty/ineligible approaches
+    // never consume a turn. Grants are remembered independently per destination.
+    private bool Prefer(int candidate,int previous,int target)
+    {
+        if(previous<0)return true;
+        if(Policy==ArbitrationPolicy.RowMajor)return false;
+        int last=_lastWinner[target];
+        bool ahead=candidate>last,priorAhead=previous>last;
+        return ahead&&!priorAhead||ahead==priorAhead&&candidate<previous;
+    }
+
     public void Step()
     {
         _tick++;
-        Array.Copy(_current, _next, _current.Length);
-        Array.Clear(_reserved);
-        for (int i = 0; i < _current.Length; i++)
+        Array.Copy(_current,_next,_current.Length);
+        Array.Fill(_winner,-1);
+        // First pass: observe only tick-start occupancy, compute all grants.
+        for(int i=0;i<_current.Length;i++)
         {
-            long cargo = _current[i];
-            if (cargo == 0) continue;
-            Tile tile = _tiles[i];
-            if (tile.Kind is not (TileKind.Belt or TileKind.Source)) throw new InvalidOperationException("Invalid occupied tile.");
-            int x = i % Width, y = i / Width;
-            (int dx, int dy) = tile.Direction switch
+            if(_current[i]==0)continue;
+            int target=Target(i);_targets[i]=target;
+            if(target>=0&&Prefer(i,_winner[target],target))_winner[target]=i;
+        }
+        // Second pass: commit grants and account for every blocked movement.
+        for(int i=0;i<_current.Length;i++)
+        {
+            long cargo=_current[i];
+            if(cargo==0)continue;
+            int origin=_origin[i],target=_targets[i];
+            if(target<0||_winner[target]!=i)
             {
-                Direction.North => (0, -1), Direction.East => (1, 0),
-                Direction.South => (0, 1), Direction.West => (-1, 0),
-                _ => throw new InvalidOperationException("Invalid direction.")
-            };
-            x += dx; y += dy;
-            if (!Contains(x, y)) { _blocked++; continue; }
-            int target = Index(x, y);
-            if (_reserved[target] || _current[target] != 0 ||
-                _tiles[target].Kind is not (TileKind.Belt or TileKind.Sink))
-            {
-                _blocked++; continue;
+                _blocked++;_sourceBlocked[origin]++;
+                long wait=_wait[i]+1;
+                _nextOrigin[i]=origin;_nextWait[i]=wait;
+                _sourceMaxWait[origin]=Math.Max(_sourceMaxWait[origin],wait);
+                continue;
             }
-            _reserved[target] = true;
-            _next[i] = 0;
-            if (_tiles[target].Kind == TileKind.Sink) { _delivered++; _depotDeliveries[target]++; _inTransit--; }
-            else _next[target] = cargo;
+            _lastWinner[target]=i;
+            _next[i]=0;
+            if(_tiles[target].Kind==TileKind.Sink)
+            {
+                _delivered++;_depotDeliveries[target]++;_sourceDelivered[origin]++;_inTransit--;
+            }
+            else
+            {
+                _next[target]=cargo;_nextOrigin[target]=origin;_nextWait[target]=0;
+            }
         }
-        if (_tick % _scenario.SourcePeriod == 0)
-        {
-            for (int i = 0; i < _tiles.Length; i++)
-                if (_tiles[i].Kind == TileKind.Source && _next[i] == 0)
+        if(_tick%_scenario.SourcePeriod==0)
+            for(int i=0;i<_tiles.Length;i++)
+                if(_tiles[i].Kind==TileKind.Source&&_next[i]==0)
                 {
-                    _next[i] = ++_spawned;
-                    _inTransit++;
+                    _next[i]=++_spawned;_sourceSpawned[i]++;_nextOrigin[i]=i;_nextWait[i]=0;_inTransit++;
                 }
-        }
-        (_current, _next) = (_next, _current);
+        (_current,_next)=(_next,_current);
+        (_origin,_nextOrigin)=(_nextOrigin,_origin);
+        (_wait,_nextWait)=(_nextWait,_wait);
     }
 
     /// <summary>Legacy v0.1 transport fingerprint (excludes wall-clock time and v0.4 per-depot counters).</summary>
@@ -123,6 +182,17 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
             for (int i = 0; i < _tiles.Length; i++)
             {
                 writer.Write((byte)_tiles[i].Kind); writer.Write((byte)_tiles[i].Direction); writer.Write(_current[i]);
+            }
+            // Preserve the original fingerprint byte-for-byte for row-major.
+            // New policy includes the actual arbitration and pressure state.
+            if(Policy==ArbitrationPolicy.RoundRobin)
+            {
+                writer.Write("round-robin-v1");
+                for(int i=0;i<_tiles.Length;i++)
+                {
+                    writer.Write(_lastWinner[i]);writer.Write(_current[i]==0?-1:_origin[i]);writer.Write(_current[i]==0?0:_wait[i]);
+                    writer.Write(_sourceSpawned[i]);writer.Write(_sourceDelivered[i]);writer.Write(_sourceBlocked[i]);writer.Write(_sourceMaxWait[i]);
+                }
             }
         }
         return Convert.ToHexString(SHA256.HashData(buffer.ToArray())).ToLowerInvariant();

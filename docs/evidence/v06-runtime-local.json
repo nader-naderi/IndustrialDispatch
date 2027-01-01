@@ -1,0 +1,47 @@
+{
+  "build": {
+    "configuration": "Release",
+    "warnings": 0,
+    "errors": 0,
+    "seconds": 9.14
+  },
+  "tests": {
+    "passed": 89,
+    "failed": 0,
+    "skipped": 0,
+    "new_cases": 16
+  },
+  "all_old_contracts_equal": true,
+  "fair_junction": {
+    "frames": 50,
+    "delivered": 20,
+    "score": 1100,
+    "stars": 3,
+    "source_goals_met": true,
+    "audio_attempts": 9,
+    "audio_played": 9,
+    "audio_unavailable": false,
+    "peak_particles": 96
+  },
+  "menu_smoke": {
+    "delivered": 22,
+    "score": 1180,
+    "stars": 3,
+    "audio_attempts": 0,
+    "audio_played": 0,
+    "peak_particles": 0,
+    "reduced_motion": true,
+    "sound_enabled": false
+  },
+  "unavailable_audio": {
+    "delivered": 20,
+    "score": 1100,
+    "stars": 3,
+    "exception": "NoAudioHardwareException",
+    "audio_attempts": 1,
+    "audio_played": 0,
+    "audio_unavailable": true,
+    "peak_particles": 96
+  },
+  "environment": "Linux SDL offscreen/software GL; OpenAL null and intentionally invalid backends; physical speakers not verified"
+}

@@ -40,13 +40,15 @@ hold_key Down
 hold_key Return
 hold_key Down
 hold_key Return
+hold_key Down
+hold_key Return
 pref="$sandbox/IndustrialDispatch/settings.json"
 for _ in $(seq 1 30); do [[ -s "$pref" ]] && break; sleep .1; done
 [[ -s "$pref" ]] || { cat "$sandbox/game.log"; echo "Settings file not persisted"; exit 1; }
 python - "$pref" <<'PYSET'
 import json,sys
 data=json.load(open(sys.argv[1]))
-assert data == {"Version":1,"Preset":0,"RouteGuide":True,"ReducedMotion":True}
+assert data == {"Version":1,"Preset":0,"RouteGuide":True,"ReducedMotion":True,"SoundEffects":False}
 print("SETTINGS-INPUT OK:",json.dumps(data))
 PYSET
 sleep .4
@@ -76,6 +78,9 @@ paint(){
 }
 # Mouse opens Contracts; keyboard tries a locked contract and returns to Repair.
 paint 300 380
+paint 1120 716
+hold_key Return
+paint 900 716
 hold_key Right
 hold_key Return
 hold_key Left
@@ -125,7 +130,7 @@ hold_key Escape
 hold_key Down
 hold_key Down
 hold_key Return
-echo "MENU-INPUT OK: settings saved, resize $width x $height, mouse menu, locked contract gated, compass wheel used"
+echo "MENU-INPUT OK: settings saved, resize $width x $height, mouse menu, locked contract gated, page buttons, compass wheel used, sound disabled"
 for _ in $(seq 1 30); do
   if ! kill -0 "$pid" 2>/dev/null; then break; fi
   sleep .2

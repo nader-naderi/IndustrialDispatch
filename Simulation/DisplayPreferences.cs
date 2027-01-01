@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace IndustrialDispatch.Simulation;
 
 /// <summary>Window and presentation settings, separate from the version-1 campaign progress file.</summary>
-public readonly record struct DisplayPreferences(int Preset, bool RouteGuide, bool ReducedMotion)
+public readonly record struct DisplayPreferences(int Preset, bool RouteGuide, bool ReducedMotion, bool SoundEffects=true)
 {
     public static DisplayPreferences Default => new(1,true,false);
     public static int PresetCount => 3;
@@ -28,7 +28,7 @@ public readonly record struct DisplayPreferences(int Preset, bool RouteGuide, bo
 
 public sealed class DisplayPreferencesStore
 {
-    private sealed record FileData(int Version,int? Preset,bool? RouteGuide,bool? ReducedMotion);
+    private sealed record FileData(int Version,int? Preset,bool? RouteGuide,bool? ReducedMotion,bool? SoundEffects=null);
     private static readonly JsonSerializerOptions Options = new(){WriteIndented=true,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public string Path {get;}
     public DisplayPreferencesStore(string path)=>Path=System.IO.Path.GetFullPath(path);
@@ -41,7 +41,7 @@ public sealed class DisplayPreferencesStore
             var data=JsonSerializer.Deserialize<FileData>(File.ReadAllText(Path),Options);
             if(data is null||data.Version!=1||data.Preset is null||data.RouteGuide is null||data.ReducedMotion is null)
                 throw new InvalidDataException();
-            var settings=new DisplayPreferences(data.Preset.Value,data.RouteGuide.Value,data.ReducedMotion.Value);
+            var settings=new DisplayPreferences(data.Preset.Value,data.RouteGuide.Value,data.ReducedMotion.Value,data.SoundEffects??true);
             if(!settings.Valid)throw new InvalidDataException();
             return (settings,null);
         }
@@ -55,7 +55,7 @@ public sealed class DisplayPreferencesStore
         string temporary=Path+"."+Guid.NewGuid().ToString("N")+".tmp";
         try
         {
-            var bytes=JsonSerializer.SerializeToUtf8Bytes(new FileData(1,value.Preset,value.RouteGuide,value.ReducedMotion),Options);
+            var bytes=JsonSerializer.SerializeToUtf8Bytes(new FileData(1,value.Preset,value.RouteGuide,value.ReducedMotion,value.SoundEffects),Options);
             using(var file=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None))
             {file.Write(bytes);file.Flush(flushToDisk:true);}
             File.Move(temporary,Path,overwrite:true);

@@ -57,7 +57,7 @@ downloaded from successful workflow runs. No public release has been created.
 | Windows/Linux package build and layout | CI |
 | Linux package actual graphical startup and completion | Automated smoke |
 | Windows actual mouse/keyboard session and packaged launch | Owner must verify |
-| Independent players try all five contracts, UI/accessibility and pacing | Pending |
+| Independent players try all nine contracts, UI/accessibility and pacing | Pending |
 | High-DPI, alternative resolutions, audio/accessibility options | Pending |
 | Distinct app icon, assets and source/binary license chosen by owner | Pending |
 | Distribution venue, install/removal experience and download verification | Pending |
@@ -84,3 +84,14 @@ the real settings screen, a persisted 960×600 preset, a manually resized
 contract victory and pause-menu shutdown. The standalone build is still a CI
 artifact, not a public release. Native Windows interactive play, larger/smaller
 display feedback and independent human playtesting remain release gates.
+
+
+## v0.6 fairness and presentation verification
+
+The ninth authored contract uses per-destination round-robin and loading-bay
+quotas. The original eight reference results, transport fingerprints and save
+schema are unchanged. Compare identical inputs through LabRunner --compare.
+The new sound toggle accepts older preference files without deleting them.
+Procedural effects and particles are presentation-only. See [specific experiment
+and verification](FAIR_ROUTING.md). Physical audio quality, native Windows
+interactive play and independent balancing remain open.

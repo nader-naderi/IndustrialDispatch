@@ -1,0 +1,81 @@
+{
+  "scenario": "Merge junction",
+  "ticks": 10000,
+  "sourcePeriod": 1,
+  "trials": 5,
+  "warmup": 1,
+  "results": [
+    {
+      "policy": "RowMajor",
+      "metrics": {
+        "Tick": 10000,
+        "Spawned": 5007,
+        "Delivered": 4995,
+        "InTransit": 12,
+        "BlockedMoves": 54959,
+        "Conserved": true
+      },
+      "hash": "757d03894600f350049d3a6591101db6b680fced7c0256b8c4a6c42fdc946816",
+      "sources": [
+        {
+          "X": 1,
+          "Y": 1,
+          "Spawned": 5001,
+          "Delivered": 4994,
+          "BlockedMoves": 4999,
+          "MaxConsecutiveWait": 1,
+          "InTransit": 7
+        },
+        {
+          "X": 1,
+          "Y": 3,
+          "Spawned": 6,
+          "Delivered": 1,
+          "BlockedMoves": 49960,
+          "MaxConsecutiveWait": 9993,
+          "InTransit": 5
+        }
+      ],
+      "deliverySpread": 4993,
+      "medianElapsedMilliseconds": 30.9524,
+      "minElapsedMilliseconds": 28.9224,
+      "maxElapsedMilliseconds": 38.1518
+    },
+    {
+      "policy": "RoundRobin",
+      "metrics": {
+        "Tick": 10000,
+        "Spawned": 5007,
+        "Delivered": 4995,
+        "InTransit": 12,
+        "BlockedMoves": 64947,
+        "Conserved": true
+      },
+      "hash": "5ec596c2952b436cff7c036ee6b702486f57927d3fa1882c8372c902f3f09218",
+      "sources": [
+        {
+          "X": 1,
+          "Y": 1,
+          "Spawned": 2504,
+          "Delivered": 2497,
+          "BlockedMoves": 37465,
+          "MaxConsecutiveWait": 3,
+          "InTransit": 7
+        },
+        {
+          "X": 1,
+          "Y": 3,
+          "Spawned": 2503,
+          "Delivered": 2498,
+          "BlockedMoves": 27482,
+          "MaxConsecutiveWait": 3,
+          "InTransit": 5
+        }
+      ],
+      "deliverySpread": 1,
+      "medianElapsedMilliseconds": 37.3649,
+      "minElapsedMilliseconds": 34.2026,
+      "maxElapsedMilliseconds": 43.9658
+    }
+  ]
+}

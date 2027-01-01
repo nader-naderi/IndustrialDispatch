@@ -31,3 +31,6 @@ spacing; the file named `roguelikeCity_transparent.png` is RGB with magenta spac
 The matching chroma-key alternates are retained as originals, not duplicated in
 the rendered campaign. No fourth freight texture exists in the imported files.
 No additional external art was fetched.
+
+The v0.6 gameplay sounds are generated locally from original short noise transients
+in FeedbackSamples.cs; no music, audio recordings or additional external assets were imported.

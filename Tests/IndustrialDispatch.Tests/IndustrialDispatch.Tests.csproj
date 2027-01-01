@@ -15,4 +15,5 @@
     <Content Include="../../Content/Assets/Scenarios/*.json" Link="Scenarios/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../Content/Assets/Levels/*.json" Link="Levels/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../Source/Presentation/FeedbackSamples.cs" Link="FeedbackSamples.cs" /></ItemGroup>
 </Project>

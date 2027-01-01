@@ -31,7 +31,7 @@ public sealed class FrontEndTests
         m.Move(-1);Assert.Equal(3,m.Selection);m.Move(1);Assert.Equal(0,m.Selection);
         m.Focus(2);m.Activate();Assert.Equal(CampaignScreen.Settings,m.Screen);
         Assert.Equal(new MenuDecision(MenuAction.SettingsEdit,0),m.Activate());
-        m.Focus(3);Assert.Equal(MenuAction.ApplySettings,m.Activate().Action);
+        m.Focus(4);Assert.Equal(MenuAction.ApplySettings,m.Activate().Action);
         m.Back();Assert.Equal(CampaignScreen.Home,m.Screen);
         m.Activate();m.OpenPause();m.Back();Assert.Equal(CampaignScreen.Playing,m.Screen);
         m.OpenPause();m.Focus(1);m.Activate();Assert.Equal(CampaignScreen.Home,m.Screen);

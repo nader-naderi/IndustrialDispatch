@@ -14,7 +14,7 @@ See [white paper](WHITEPAPER.md) and [online diagram atlas](DIAGRAMS.md).
 | 0.3 | Readable route planning, reversible editing, onboarding (complete) | Topology and undo tests, updated player guide, runtime verification |
 | 0.4 | District logistics, individual depot quotas, three themed contracts (complete) | Eight authored reference solutions, quota regression, graphical district checks |
 | 0.5 | Dispatch center, contract board, settings, reduced motion and letterboxing | Navigation/settings tests, actual keyboard/mouse resize and saved-win checks |
-| 0.6 | Routing comparison and performance lab | Controlled experiments, replay evidence, measured performance |
+| 0.6 | Round-robin routing comparison, fair-junction contract, pressure overlay, SFX and particles | Same-input replay measurements, source quota and feedback regression, package runtime |
 | 0.7 | Presentation polish and coherent UI/art | Consistent indicators, visual inspection, verified package |
 | 0.8 | Reliability and deployment/distribution preparation | Save compatibility, clean install/launch, crash diagnostics |
 | 0.9 | Release candidate | No blocking defects; owner and external playtest feedback |

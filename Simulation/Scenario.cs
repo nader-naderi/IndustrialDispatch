@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 namespace IndustrialDispatch.Simulation;
 
 public enum TileKind { Floor, Wall, Belt, Source, Sink }
+public enum ArbitrationPolicy { RowMajor, RoundRobin }
 public enum Direction { North, East, South, West }
 public readonly record struct Tile(TileKind Kind, Direction Direction = Direction.North)
 {
@@ -22,23 +23,25 @@ public readonly record struct Tile(TileKind Kind, Direction Direction = Directio
 public sealed class Scenario
 {
     private readonly Tile[] _tiles;
-    private Scenario(string name, int width, int height, int ticksPerSecond, int sourcePeriod, Tile[] tiles)
+    private Scenario(string name, int width, int height, int ticksPerSecond, int sourcePeriod, Tile[] tiles, ArbitrationPolicy policy)
     {
         Name = name; Width = width; Height = height;
-        TicksPerSecond = ticksPerSecond; SourcePeriod = sourcePeriod; _tiles = tiles;
+        TicksPerSecond = ticksPerSecond; SourcePeriod = sourcePeriod; _tiles = tiles; Policy=policy;
     }
     public string Name { get; }
     public int Width { get; }
     public int Height { get; }
     public int TicksPerSecond { get; }
     public int SourcePeriod { get; }
+    public ArbitrationPolicy Policy { get; }
     internal Tile[] CopyTiles() => (Tile[])_tiles.Clone();
 
-    private sealed record ScenarioDto(string? Name, int TicksPerSecond, int SourcePeriod, string[]? Rows);
+    private sealed record ScenarioDto(string? Name, int TicksPerSecond, int SourcePeriod, string[]? Rows, ArbitrationPolicy Policy=ArbitrationPolicy.RowMajor);
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues:false) }
     };
 
     public static Scenario Load(string path) => Parse(File.ReadAllText(path));
@@ -58,6 +61,6 @@ public sealed class Scenario
         var tiles = dto.Rows.SelectMany(row => row.Select(Tile.Parse)).ToArray();
         if (!tiles.Any(tile => tile.Kind == TileKind.Source) || !tiles.Any(tile => tile.Kind == TileKind.Sink))
             throw new InvalidDataException("At least one source and one sink are required.");
-        return new Scenario(dto.Name, width, dto.Rows.Length, dto.TicksPerSecond, dto.SourcePeriod, tiles);
+        return new Scenario(dto.Name, width, dto.Rows.Length, dto.TicksPerSecond, dto.SourcePeriod, tiles, dto.Policy);
     }
 }
