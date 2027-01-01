@@ -7,12 +7,12 @@ and meet a delivery deadline. Earn three-star ratings, improve your routes, and
 unlock the next shift. A separate laboratory makes the same simulation measurable,
 testable and reproducible.
 
-> **v0.4 district logistics and depot quotas.** The original v0.1 laboratory
+> **v0.5 dispatch center, contract selection and display preferences.** The original v0.1 laboratory
 > remains available. Automated verification and package builds are evidence of
 > engineering readiness, not a claim that external playtesting or commercial
 > release is complete.
 
-![Actual v0.4 market rush district, with depot quotas and vehicle/freight artwork](docs/media/v04-city.png)
+![Actual v0.5 Dispatch Center home screen](docs/media/v05-home.png)
 
 ## Play
 
@@ -24,7 +24,7 @@ dotnet build IndustrialDispatch.sln -c Release --no-restore
 dotnet run --project Platforms/DesktopGL -c Release --no-build
 ```
 
-All contracts begin paused so you can plan. Choose a direction and fill missing
+The Dispatch Center opens on launch. Continue resumes the first unfinished contract, Contracts allows replay of unlocked shifts, and Settings stores a window preset and visual preferences. All contracts begin paused so you can plan. Choose a direction and fill missing
 conveyors. Press Run; crates advance, your deadline counts down, and the delivery
 meter progresses. Pause to change the route or single-step. Win to unlock the next
 contract. Improvement earns more points, and each puzzle has a tested three-star
@@ -34,6 +34,7 @@ belt refunds it. Fixed structures and occupied belts cannot be deleted. The opti
 
 | Control | Action |
 |---|---|
+| Mouse wheel (over board or compass) | Rotate clockwise / counterclockwise, wrapping at N/W |
 | 1 / 2 / 3 / 4 | Choose north / east / south / west belt |
 | Left / right mouse | Paint / remove conveyor |
 | Arrow keys + P / Delete | Move cursor and place / remove without mouse |
@@ -43,7 +44,9 @@ belt refunds it. Fixed structures and occupied belts cannot be deleted. The opti
 | R / Tab | Retry / cycle unlocked contracts |
 | + / - | Speed up / slow down |
 | Enter | Advance after winning, retry after losing |
-| Esc | Exit |
+| Esc | Open shift menu / return from menus |
+
+Menu actions work with keyboard arrows/Enter or mouse clicks. The resizable window preserves the 16:10 logical canvas and ignores letterbox clicks. Reduced motion disables cargo interpolation and delivery pulses.
 
 Your best results and unlocked contracts are stored locally in the
 IndustrialDispatch user-data directory (no online account needed).
@@ -121,6 +124,7 @@ player feedback are outstanding. [Release checklist](docs/RELEASE.md).
 - [v0.2 campaign rules, mechanics and architecture](docs/CAMPAIGN.md)
 - [v0.3 route planning, undo and topology inspection](docs/ROUTE_PLANNING.md)
 - [v0.4 depot quotas, district logistics, art integration](docs/DISTRICT_LOGISTICS.md)
+- [v0.5 dispatch center, settings and input verification](docs/FRONT_END.md)
 - [v0.2 reference-route results](docs/evidence/campaign-contracts.json)
 - [v0.1 technical white paper](docs/WHITEPAPER.md) and [online architecture atlas](docs/DIAGRAMS.md)
 - [Original engineering case study](docs/CASE_STUDY.md), [baseline lab evidence](docs/evidence/local-linux.json)

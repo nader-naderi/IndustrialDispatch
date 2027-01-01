@@ -9,7 +9,7 @@ using IndustrialDispatch.Simulation;
 namespace IndustrialDispatch;
 
 /// <summary>The playable contract campaign; original laboratory remains available with --lab.</summary>
-public sealed class CampaignGame : Game
+public sealed partial class CampaignGame : Game
 {
     private const int W = 1280, H = 800, Cell = 60, GridX = 28, GridY = 162;
     private static readonly Color Ink = new(12, 19, 26), Panel = new(25, 38, 48), Frame = new(58, 77, 89);
@@ -45,12 +45,21 @@ public sealed class CampaignGame : Game
     private Point _cursor, _keyboardCell;
     private bool _keyboardMode;
     private Color _messageColor = Dim;
-    public CampaignGame(bool smoke = false, string? screenshot = null, int smokeLevel = 1)
+    public CampaignGame(bool smoke = false, string? screenshot = null, int smokeLevel = 1, bool menuSmoke = false)
     {
-        _smoke = smoke; _screenshot = screenshot; _smokeLevel = smokeLevel;
-        _graphics = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = W, PreferredBackBufferHeight = H };
+        _smoke = smoke; _screenshot = screenshot; _smokeLevel = smokeLevel; _menuSmoke=menuSmoke;
+        InitializePreferences();
+        _graphics = new GraphicsDeviceManager(this);
+        if(!_smoke)
+        {
+            var display=GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            _preferences=_preferences.ForDisplay(display.Width,display.Height);
+        }
+        var initial=_preferences.WindowSize;
+        _graphics.PreferredBackBufferWidth=initial.Width;
+        _graphics.PreferredBackBufferHeight=initial.Height;
         Content.RootDirectory = "Content"; Window.Title = "Industrial Dispatch - Contract Campaign";
-        Window.AllowUserResizing = false; IsMouseVisible = true;
+        Window.AllowUserResizing = true; IsMouseVisible = true;
     }
     protected override void LoadContent()
     {
@@ -71,9 +80,14 @@ public sealed class CampaignGame : Game
             }
             else { _progress = new CampaignProgress(); warning = "PROGRESS STORAGE UNAVAILABLE"; }
         }
+        _navigation=new CampaignNavigation(_catalog,_progress);
         Begin(_progress.FirstUnfinished(_catalog));
-        if (warning != null) SetMessage(warning,Yellow);
-        if (_smoke) Begin(_smokeLevel >= 1 && _smokeLevel <= _catalog.Count ? _smokeLevel - 1 : throw new ArgumentOutOfRangeException(nameof(_smokeLevel)));
+        if (warning != null) _frontNotice=warning;
+        if (_smoke&&!_menuSmoke)
+        {
+            Begin(_smokeLevel >= 1 && _smokeLevel <= _catalog.Count ? _smokeLevel - 1 : throw new ArgumentOutOfRangeException(nameof(_smokeLevel)));
+            _navigation.BeginPlaying();
+        }
     }
     private void PrepareSmokeRoute()
     {
@@ -112,7 +126,8 @@ public sealed class CampaignGame : Game
     private Point CanvasPosition(MouseState state)
     {
         var bounds = Window.ClientBounds;
-        return new Point(state.X * W / Math.Max(1,bounds.Width), state.Y * H / Math.Max(1,bounds.Height));
+        var fit=CanvasViewport.Fit(bounds.Width,bounds.Height);
+        return fit.TryMap(state.X,state.Y,out int x,out int y)?new Point(x,y):new Point(-1,-1);
     }
     private bool Terminal => _session.Phase is ContractPhase.Won or ContractPhase.Lost;
     private void Toggle()
@@ -133,7 +148,7 @@ public sealed class CampaignGame : Game
     {
         if (_session.World.Metrics.Delivered > _delivered)
         {
-            _delivered = (int)_session.World.Metrics.Delivered; _pulse = 0.25;
+            _delivered = (int)_session.World.Metrics.Delivered; _pulse = _preferences.ReducedMotion?0:0.25;
         }
         if (_session.Phase == ContractPhase.Won && !_recorded)
         {
@@ -151,7 +166,7 @@ public sealed class CampaignGame : Game
     {
         if (_session.Phase == ContractPhase.Won && _index+1 < _catalog.Count && _progress.IsUnlocked(_catalog,_index+1)) Begin(_index+1);
         else if (_session.Phase == ContractPhase.Lost) Begin(_index);
-        else if (_session.Phase == ContractPhase.Won) Begin(0);
+        else if (_session.Phase == ContractPhase.Won) _navigation.Home();
     }
     private void Cycle()
     {
@@ -167,6 +182,7 @@ public sealed class CampaignGame : Game
         _pulse = Math.Max(0,_pulse-gameTime.ElapsedGameTime.TotalSeconds);
         if(_smoke)
         {
+            if(AdvanceMenuSmoke())return;
             // Render one real unedited planning frame before solving.
             if (_frames == 0) return;
             if (!_smokePrepared) PrepareSmokeRoute();
@@ -183,7 +199,18 @@ public sealed class CampaignGame : Game
         _cursor=CanvasPosition(mouse);
         if(mouse.X!=_previousMouse.X||mouse.Y!=_previousMouse.Y)_keyboardMode=false;
         bool clicked=mouse.LeftButton==ButtonState.Pressed && _previousMouse.LeftButton!=ButtonState.Pressed;
-        if(Pressed(keys,Keys.Escape)){Exit();return;}
+        if(_navigation.Screen!=CampaignScreen.Playing)
+        {
+            UpdateFrontEnd(keys,clicked);
+            _previousKeys=keys;_previousMouse=mouse;
+            return;
+        }
+        if(Pressed(keys,Keys.Escape))
+        {
+            if(_session.Phase==ContractPhase.Running)Toggle();
+            _navigation.OpenPause();_previousKeys=keys;_previousMouse=mouse;return;
+        }
+        if(mouse.LeftButton==ButtonState.Released&&mouse.RightButton==ButtonState.Released)_ignorePointerUntilRelease=false;
         if(Pressed(keys,Keys.R)) Begin(_index);
         if(Pressed(keys,Keys.Tab)) Cycle();
         if(Terminal)
@@ -200,6 +227,13 @@ public sealed class CampaignGame : Game
             if(Pressed(keys,Keys.U))
                 SetMessage(_session.Undo()?"EDIT UNDONE":"NO EDITS TO UNDO SINCE LAST TICK",_session.CanEdit?Mint:Yellow);
             if(clicked&&ResetButton.Contains(_cursor)) Begin(_index);
+            // Only rotate over the playfield or compass controls, never in menus, outcome
+            // overlays, letterbox space or while the game window is inactive.
+            var boardBounds=new Rectangle(GridX,GridY,_session.World.Width*Cell,_session.World.Height*Cell);
+            bool brushHover=false;
+            for(int i=0;i<4;i++) brushHover|=BrushRect(i).Contains(_cursor);
+            if(IsActive&&!_ignorePointerUntilRelease&&(boardBounds.Contains(_cursor)||brushHover))
+                _brush=CompassBrush.Scroll(_brush,mouse.ScrollWheelValue-_previousMouse.ScrollWheelValue);
             if(Pressed(keys,Keys.D1))_brush=Direction.North;
             if(Pressed(keys,Keys.D2))_brush=Direction.East;
             if(Pressed(keys,Keys.D3))_brush=Direction.South;
@@ -221,7 +255,7 @@ public sealed class CampaignGame : Game
             if(_cursor.X>=GridX&&_cursor.Y>=GridY)
             {
                 int x=(_cursor.X-GridX)/Cell,y=(_cursor.Y-GridY)/Cell;
-                if(_session.World.Contains(x,y) && (mouse.LeftButton==ButtonState.Pressed||mouse.RightButton==ButtonState.Pressed))
+                if(!_ignorePointerUntilRelease&&_session.World.Contains(x,y) && (mouse.LeftButton==ButtonState.Pressed||mouse.RightButton==ButtonState.Pressed))
                 {
                     _keyboardMode=false;_keyboardCell=new Point(x,y);
                     ApplyEdit(x,y,mouse.RightButton==ButtonState.Pressed?null:_brush);
@@ -362,7 +396,7 @@ public sealed class CampaignGame : Game
             }
         }
         // Presentation-only interpolation, after drawing the entire grid.
-        float blend = _session.Phase==ContractPhase.Running && !_smoke ?
+        float blend = _session.Phase==ContractPhase.Running && !_smoke && !_preferences.ReducedMotion ?
             Math.Clamp((float)(_clock*world.TicksPerSecond),0f,1f) : 1f;
         for(int y=0;y<world.Height;y++)for(int x=0;x<world.Width;x++)
         {
@@ -456,7 +490,7 @@ public sealed class CampaignGame : Game
             Text($"SCORE  {r.Score}",490,377,3,Paper);
             Text($"DELIVERED {r.Delivered} / TICKS {r.Ticks}",420,420,2,Dim);
             if(_saveFailed)Text("PROGRESS SAVE FAILED",490,452,1,Yellow);
-            Button(NextButton,_index+1<_catalog.Count?"NEXT CONTRACT":"CAMPAIGN COMPLETE - REPLAY",Mint);
+            Button(NextButton,_index+1<_catalog.Count?"NEXT CONTRACT":"CAMPAIGN COMPLETE - MENU",Mint);
         }
         else
         {
@@ -469,11 +503,10 @@ public sealed class CampaignGame : Game
         Button(ReplayButton,"REPLAY / R",Paper);
     }
 
-    protected override void Draw(GameTime gameTime)
+    private void DrawGameplay()
     {
-        GraphicsDevice.SetRenderTarget(_canvas); GraphicsDevice.Clear(Ink);_batch.Begin(samplerState:SamplerState.PointClamp);
         Fill(new Rectangle(0,0,W,77),Panel);Fill(new Rectangle(0,75,W,2),Yellow);
-        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.4",28,49,2,Dim);
+        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.5",28,49,2,Dim);
         Text($"CONTRACT {_index+1:00} / {_catalog.Count:00}",945,18,2,Paper);
         Text(_session.Phase.ToString(),945,45,2,_session.Phase==ContractPhase.Running?Mint:Yellow);
         Text(_session.Contract.Title,28,96,3,Paper);
@@ -482,24 +515,45 @@ public sealed class CampaignGame : Game
         Board();Sidebar();
         Text(_message,28,683,2,_messageColor);
         PlanningGuide();
-        Text("LEFT/RIGHT MOUSE OR ARROWS + P/DEL    SPACE RUN-PAUSE    N STEP    H HINT    U UNDO    V ROUTES",28,733,1,Dim);
-        Text("R RETRY    TAB CONTRACT    +/- SPEED",28,748,1,Dim);
+        Text("L/R MOUSE BUILD/REMOVE   ARROWS P/DEL   SPACE RUN/PAUSE   N STEP   H HINT",28,732,2,Paper);
+        Text("WHEEL / 1-4 BRUSH   U UNDO   V ROUTES   R RETRY   TAB CONTRACT   +/- SPEED   ESC MENU",28,750,2,Dim);
         int total=0;for(int i=0;i<_catalog.Count;i++)if(_progress.Best.TryGetValue(_catalog[i].Id,out var best))total+=best.Stars;
         Text($"CAMPAIGN STARS  {total} / {_catalog.Count*3}      COMPLETE CONTRACTS TO UNLOCK THE NEXT SHIFT",28,770,2,Yellow);
         if(Terminal)Outcome();
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        GraphicsDevice.SetRenderTarget(_canvas); GraphicsDevice.Clear(Ink);_batch.Begin(samplerState:SamplerState.PointClamp);
+        switch(_navigation.Screen)
+        {
+            case CampaignScreen.Home:DrawHome();break;
+            case CampaignScreen.Contracts:DrawContracts();break;
+            case CampaignScreen.Settings:DrawSettings();break;
+            case CampaignScreen.Pause:DrawGameplay();DrawPause();break;
+            default:DrawGameplay();break;
+        }
         _batch.End();_frames++;
         GraphicsDevice.SetRenderTarget(null);
-        if(_smoke&&_frames==1&&_screenshot!=null)
+        if(_smoke&&_screenshot!=null)
         {
-            using var planning = File.Create(Path.ChangeExtension(_screenshot,"planning.png"));
-            _canvas.SaveAsPng(planning,W,H);
-        }
-        if(_smoke&&!_captured&&_frames>=(_smokeLevel>5?25:12)&&_screenshot!=null)
-        {
-            using var stream=File.Create(_screenshot);_canvas.SaveAsPng(stream,W,H);_captured=true;
+            if(_menuSmoke)
+            {
+                if(_frames==1)CaptureCanvas(Path.ChangeExtension(_screenshot,"home.png"));
+                else if(_navigation.Screen==CampaignScreen.Settings)CaptureCanvas(Path.ChangeExtension(_screenshot,"settings.png"));
+                else if(_navigation.Screen==CampaignScreen.Contracts)CaptureCanvas(Path.ChangeExtension(_screenshot,"contracts.png"));
+            }
+            if(_navigation.Screen==CampaignScreen.Playing&&!_smokePlanningCaptured)
+            {
+                CaptureCanvas(Path.ChangeExtension(_screenshot,"planning.png"));_smokePlanningCaptured=true;
+            }
+            if(_navigation.Screen==CampaignScreen.Playing&&!_captured&&_smokePrepared&&_frames>=(_smokeLevel>5?25:12))
+            {CaptureCanvas(_screenshot);_captured=true;}
         }
         GraphicsDevice.Clear(Ink);_batch.Begin(samplerState:SamplerState.PointClamp);
-        _batch.Draw(_canvas,GraphicsDevice.Viewport.Bounds,Color.White);_batch.End();
+        var fit=CanvasViewport.Fit(GraphicsDevice.Viewport.Width,GraphicsDevice.Viewport.Height);
+        if(fit.Width>0&&fit.Height>0)_batch.Draw(_canvas,new Rectangle(fit.X,fit.Y,fit.Width,fit.Height),Color.White);
+        _batch.End();
         base.Draw(gameTime);
     }
     protected override void UnloadContent()

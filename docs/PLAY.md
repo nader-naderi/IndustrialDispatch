@@ -1,4 +1,4 @@
-# Industrial Dispatch v0.4 — Player guide
+# Industrial Dispatch v0.5 — Player guide
 
 ## Launch
 
@@ -8,12 +8,12 @@ extract the tar.gz (preserves the executable permission) then run
 Linux desktop and native OpenGL drivers but startup fails, check the error
 message and the local crash log.
 
-The campaign is the default mode. Pass `--lab` for the experimental
+The Dispatch Center is the default screen. Continue starts the first unfinished contract; Contracts opens the board with locked/unlocked state, best stars and scores; Settings changes the starting window size, default route guide and reduced motion. Quit exits. Pass `--lab` for the experimental
 unrestricted simulation mode. No internet connection or account is required.
 
 ## Your first contract
 
-1. Choose East with 2. Look for red-bordered route breaks. Click the missing
+1. Choose Continue on the Dispatch Center. Then choose East with 2. Look for red-bordered route breaks. Click the missing
    floor tiles in the first two delivery lanes. The route check shows how many
    loading bays have a directed path to a depot.
 2. Check stock, connected bays and delivery deadline. Connected routes can still
@@ -34,13 +34,23 @@ Existing completed contracts and stars remain intact. Complete the fifth contrac
 
 ## Keyboard and mouse
 
-- 1–4 select directions; left mouse paints, right mouse removes. Arrow keys
+- Scroll up/down over the board or compass to rotate clockwise/counterclockwise (wraps); 1–4 and compass buttons still select directions directly. Left mouse paints, right mouse removes. Arrow keys
   move the focus cursor; P places and Delete removes with keyboard only.
 - Space runs/pauses, N steps, H reveals a hint (costs a star and score), R retries,
-  Tab cycles unlocked contracts, +/- changes simulation speed, Esc exits.
+  Tab cycles unlocked contracts, +/- changes simulation speed, Esc opens the shift menu.
 - U undoes the last successful route edit since the last simulation tick;
   stock is restored and hint penalties remain. V toggles the route check.
 - Retry does not erase previously recorded best results. Focus loss pauses a shift.
+
+## Menus and display
+
+- Use arrow keys (Up/Down; Left/Right for contract cards or setting values), Tab, and Enter/Space, or click a card.
+- Choose Continue to start the first incomplete shift. Finished campaigns can replay the last contract; all unlocked contracts remain available in the contract board.
+- On the contract board, locked cards cannot start a session. Esc or Back returns to the Dispatch Center.
+- In Settings, choose 960×600, 1280×800 or 1600×1000. Oversized presets fall back to a smaller available size. The window can be dragged to a different aspect ratio; the 16:10 canvas is letterboxed, not stretched.
+- Route Guide controls the default route diagnostics; Reduced Motion turns off cargo interpolation and delivery pulses without changing simulation ticks.
+- Apply and Back saves preferences; Esc/Cancel discards un-applied edits. Settings persist separately in IndustrialDispatch/settings.json.
+- In a shift, Esc opens a pause menu. Resume leaves the simulation paused until Space. Returning to center or quitting discards the incomplete shift, not completed best results.
 
 ## Progress
 

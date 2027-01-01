@@ -73,3 +73,14 @@ launch. v0.3 preserves the existing campaign and adds route inspection and
 bounded undo. Local Linux build and 47 unit/regression cases passed; the
 graphical smoke rendered the planning view and finished the first contract.
 [Details and actual screenshot](ROUTE_PLANNING.md).
+
+
+## v0.5 presentation verification
+
+The game now starts in the Dispatch Center. The original direct campaign and lab
+smoke switches remain test-only routes. The Linux packaged input smoke exercises
+the real settings screen, a persisted 960×600 preset, a manually resized
+1100×600 window, letterboxed mouse hits, locked contract handling, a first
+contract victory and pause-menu shutdown. The standalone build is still a CI
+artifact, not a public release. Native Windows interactive play, larger/smaller
+display feedback and independent human playtesting remain release gates.

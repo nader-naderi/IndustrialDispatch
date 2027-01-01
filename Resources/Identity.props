@@ -23,10 +23,10 @@
     <ApplicationId>com.nadernaderi.industrialdispatch</ApplicationId>
 
     <!-- Build number, incremented every store submission. Android versionCode, iOS CFBundleVersion. -->
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationVersion>5</ApplicationVersion>
 
     <!-- Public version string players see. Android versionName, iOS CFBundleShortVersionString. -->
-    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.5.0</ApplicationDisplayVersion>
 
   </PropertyGroup>
 

@@ -9,9 +9,10 @@ bool labSmoke = args.Contains("--smoke", StringComparer.Ordinal);
 bool lab = labSmoke || args.Contains("--lab", StringComparer.Ordinal);
 int levelFlag = Array.IndexOf(args, "--campaign-smoke-level");
 int smokeLevel = levelFlag >= 0 && levelFlag + 1 < args.Length && int.TryParse(args[levelFlag+1], out int level) ? level : 1;
-bool campaignSmoke = args.Contains("--campaign-smoke", StringComparer.Ordinal) || levelFlag >= 0;
+bool menuSmoke=args.Contains("--menu-smoke",StringComparer.Ordinal);
+bool campaignSmoke = menuSmoke || args.Contains("--campaign-smoke", StringComparer.Ordinal) || levelFlag >= 0;
 using Game game = lab ? new Game1(labSmoke, screenshot) :
-    new CampaignGame(campaignSmoke, screenshot, smokeLevel);
+    new CampaignGame(campaignSmoke, screenshot, smokeLevel, menuSmoke);
 try { game.Run(); }
 catch (Exception error)
 {
