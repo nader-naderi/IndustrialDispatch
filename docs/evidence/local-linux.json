@@ -1,0 +1,62 @@
+{
+  "environment": "Linux x64 cloud execution, .NET SDK 10.0.405, Release",
+  "build": {
+    "errors": 0,
+    "warnings": 0,
+    "contentEntries": 23
+  },
+  "regressionTests": {
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0
+  },
+  "experiments": [
+    {
+      "scenario": "parallel",
+      "metrics": {
+        "Tick": 10000,
+        "Spawned": 10000,
+        "Delivered": 9992,
+        "InTransit": 8,
+        "BlockedMoves": 0,
+        "Conserved": true
+      },
+      "sha256": "17fc8feda935c863a5118781397fc3c1108bb38a211ad2fe92cca5a44d04fc0a",
+      "elapsedMilliseconds": 28.0697,
+      "replayElapsedMilliseconds": 33.7852,
+      "replayMatched": true
+    },
+    {
+      "scenario": "junction",
+      "metrics": {
+        "Tick": 10000,
+        "Spawned": 5007,
+        "Delivered": 4995,
+        "InTransit": 12,
+        "BlockedMoves": 54959,
+        "Conserved": true
+      },
+      "sha256": "757d03894600f350049d3a6591101db6b680fced7c0256b8c4a6c42fdc946816",
+      "elapsedMilliseconds": 34.7853,
+      "replayElapsedMilliseconds": 53.4653,
+      "replayMatched": true
+    },
+    {
+      "scenario": "repair",
+      "metrics": {
+        "Tick": 10000,
+        "Spawned": 7,
+        "Delivered": 0,
+        "InTransit": 7,
+        "BlockedMoves": 69959,
+        "Conserved": true
+      },
+      "sha256": "4aa7b355494c8012d8d04ae2739afc06b984bc53c3710d370bd7753c5170cf81",
+      "elapsedMilliseconds": 27.0213,
+      "replayElapsedMilliseconds": 34.8627,
+      "replayMatched": true
+    }
+  ],
+  "graphicalSmoke": "LAB-SMOKE OK: frames=30, ticks=37, delivered=28, hash=714cac0a7df8769057c68d80066fdbd1cf7291421afb6550c481dd346ce2a2e9",
+  "scope": "Offscreen SDL OpenGL graphical execution; scripted repair through simulation API, not actual mouse input. Windows laboratory runtime not tested locally. Timings are illustrative single-run measurements."
+}

@@ -1,102 +1,100 @@
-# IndustrialDispatch
+# Industrial Dispatch
 
-A clean, empty [MonoGame](https://monogame.net/) project for all supported desktop and mobile platforms, using the new MonoGame Content Builder.
+**A data-driven logistics simulation laboratory in C# and MonoGame.** Route cargo,
+repair stalled conveyor lines, and inspect how a deterministic simulation responds
+to changing topology. The goal is a small, free-to-play desktop game backed by
+reproducible engineering evidence rather than a black-box demo.
 
-It contains no game code beyond a minimal `Game1` class and no content - a blank canvas for building any game.
+> Status: v0.1 engineering prototype. The interactive laboratory is not a finished
+> commercial release. Windows was used for initial asset-pipeline validation;
+> subsequent verification results are recorded in CI and the case study.
 
-## Solution layout
+![Actual rendered laboratory screenshot after scripted conveyor repair](docs/media/laboratory.png)
 
-| Folder | Purpose |
-| --- | --- |
-| `Source/` | Shared game code, compiled into every platform project. Start in `Game1.cs`. |
-| `Resources/` | Your game's identity, icons and platform art, referenced by every platform. One copy of each asset, no duplicates per platform. |
-| `Content/` | The Content Builder project. Put your raw assets under `Content/Assets/` and register them in `Content/Builder/Builder.cs`. Content is built automatically as part of each platform build. |
-| `Platforms/DesktopGL/` | Cross-platform OpenGL desktop (Windows, Linux, macOS). |
-| `Platforms/DesktopVK/` | Cross-platform Vulkan desktop (Windows, Linux, macOS). |
-| `Platforms/WindowsDX/` | Windows DirectX 11 desktop. |
-| `Platforms/WindowsDX12/` | Windows DirectX 12 desktop. |
-| `Platforms/Android/` | Android mobile (`net10.0-android`). |
-| `Platforms/iOS/` | iOS mobile (`net10.0-ios`, requires a Mac to build/deploy). |
+## Verified local evidence
 
-Each folder under `Platforms/` contains only its entry point and platform-specific configuration; all game logic lives once in `Source/`.
+Linux Release build: zero build warnings or errors, 23 content entries, **24/24 regression tests**. All three 10,000-tick experiments reproduced identical state hashes on repeat. The graphical smoke repaired the broken conveyor layout, delivered cargo and drew 30 frames using SDL offscreen OpenGL. [Raw evidence](docs/evidence/local-linux.json).
 
-## Naming your game
+## Try it
 
-Everything that identifies your game lives in one file, [`Resources/Identity.props`](Resources/Identity.props). Every platform project imports it, so a value set there applies everywhere and no platform project file needs editing.
-
-> [!TIP]
-> You can override any of these by editing the `csproj`, manifest or `Info.plist` directly, if you prefer.
-
-| Property | What it sets |
-| --- | --- |
-| `AssemblyName`, `AssemblyTitle` | The name of the built executable. |
-| `ApplicationTitle` | The display name players see on the iOS home screen. |
-| `ApplicationId` | Your unique app identity. Becomes the Android package name and the iOS bundle identifier. Change this before publishing to any store. |
-| `ApplicationVersion` | Build number, incremented every store submission. Android `versionCode`, iOS `CFBundleVersion`. |
-| `ApplicationDisplayVersion` | Public version string. Android `versionName`, iOS `CFBundleShortVersionString`. |
-
-> [!NOTE]
-> The Android name shown under the launcher icon is the one exception: it comes from `Resources/Android/Values/strings.xml`, because Android reads it from a string resource so it can be localised.
-
-## Getting started
-
-Creating your project from the command line/terminal is as simple as:
-
-> [!TIP]
-> Alternatively, you can use Visual Studio, VS Code or Rider with the .NET templates installed.
-> See the [2D beginner tutorial](https://docs.monogame.net/articles/tutorials/building_2d_games/02_getting_started/index.html) for more information on getting your machine set up.
+.NET 10 SDK and a desktop system with OpenGL support are required.
 
 ```sh
-dotnet new monogame -n MyAwesomeGame --Platforms gl vk dx dx12
-cd MyAwesomeGame
-dotnet build
-dotnet run --project Platforms/DesktopGL
+dotnet restore IndustrialDispatch.sln
+dotnet build IndustrialDispatch.sln -c Release
+dotnet run --project Platforms/DesktopGL -c Release --no-build
 ```
 
-> [!IMPORTANT]
-> Build the solution once first. The Content Builder is a separate project that the platforms invoke rather than reference, so it needs one solution-wide restore before a single project will build on its own. The root folder holds only the solution, so a bare `dotnet build` builds every project. `dotnet run` still needs `--project` to choose a platform.
+The first scenario starts paused. Select east (2), paint the missing belts, and
+press Space to run. The right-hand panel displays generated cargo, successful
+deliveries, inventory and contention. Use N to inspect a single tick.
 
-Or open the solution in Visual Studio, VS Code or Rider and pick a platform launch profile. The `.vscode` folder holds one build task and one launch profile per selected platform.
+| Control | Action |
+|---|---|
+| 1 / 2 / 3 / 4 | Choose north / east / south / west conveyor |
+| Left / right mouse | Place or erase a conveyor |
+| Space / N | Play or pause / step |
+| R / Tab | Reset / switch between three scenarios |
+| + / - | Speed up / slow down |
+| F2 | Inspect the imported factory art atlas |
+| Esc | Exit |
 
-> [!TIP]
-> The list of platforms supported by the template are as follows:
->
-> - gl    - OpenGL Desktop
-> - vk    - Vulkan Desktop
-> - dx    - Windows Desktop DirectX
-> - dx12  - Windows Desktop DirectX12
-> - android - Android mobile
-> - ios - iOS mobile
->
-> run `dotnet new monogame --help` for more details on the parameters for the template.
+## Architecture
 
-## Adding content
+```mermaid
+flowchart LR
+    JSON["JSON scenario"] --> Validation["Scenario parser + validation"]
+    Validation --> World["Pure C# DispatchWorld"]
+    Input["Commands: paint, step, reset"] --> World
+    World --> Metrics["Metrics and deterministic state hash"]
+    World --> UI["MonoGame renderer"]
+    World --> CLI["Headless laboratory runner"]
+    World --> Tests["Automated regression suite"]
+    Assets["CC0 PNGs"] --> Pipeline["Content Builder"]
+    Pipeline --> UI
+```
 
-1. Drop asset files into `Content/Assets/`.
-2. Register them in `Content/Builder/Builder.cs` (see the commented examples in `Builder.GetContentCollection()`).
-3. Build - the Content Builder runs automatically before compilation and the built content is bundled per platform.
-4. Load assets in code with `Content.Load<T>("assetName")`.
+| Path | Responsibility |
+|---|---|
+| [Simulation/](Simulation/) | No MonoGame dependency; validated scenarios, fixed-tick dispatch, state and invariants |
+| [Source/](Source/) | Input, visualization and runtime pacing; no simulation rules |
+| [Tools/LabRunner/](Tools/LabRunner/) | Repeatable, non-graphical experiments and benchmark measurements |
+| [Tests/](Tests/) | Scenario validation, regression and deterministic replay |
+| [Content/](Content/) | Original art, versionable JSON, automatic texture/scenario pipeline |
+| [Platforms/DesktopGL/](Platforms/DesktopGL/) | Desktop entry point |
+| [docs/](docs/) | Engineering decisions, verification, limitations and third-party credits |
 
-## Replacing the placeholder art
+## Engineering laboratory
 
-All project artwork is located under `Resources/`, linked into the projects that need them. Replace the files in place and keep the names, and every platform that uses one picks up the change.
+```sh
+dotnet test IndustrialDispatch.sln -c Release --no-build
+dotnet run --project Tools/LabRunner -c Release --no-build -- Content/Assets/Scenarios/parallel.json 10000
+dotnet run --project Tools/LabRunner -c Release --no-build -- Content/Assets/Scenarios/junction.json 10000
+```
 
-| Path | Used by |
-| --- | --- |
-| `Icon.png` | The 1024px master, also linked in as the iOS marketing icon. |
-| `Icon.ico`, `Icon.bmp` | All four desktop platforms. |
-| `Android/drawable-*/icon.png` | The Android launcher icon, one per screen density. |
-| `Android/drawable-*/splash.png` | The Android splash screen. |
-| `Android/Values/` | The resource entries that reference the Android art, plus the app name. |
-| `iOS/AppIcon.xcassets/` | The remaining iOS app icon sizes. |
-| `macOS/Icon.icns` | A macOS `.app` bundle, if you package one by hand. |
+The runner reports cargo counts and a SHA-256 state fingerprint plus wall-clock
+time. Equal input and edit/tick sequences must produce equal state hashes;
+wall-clock timing is deliberately **not** included in the hash. The allocator-free
+tick loop scans the grid once and uses two occupancy buffers and a reservation
+array: O(width × height) time and space. Message delivery order is row-major,
+not an assertion of optimal scheduling or fairness. See [architecture](docs/ARCHITECTURE.md).
 
-Each platform subfolder also holds that platform's manifest, where it has one:
+## Case study and development
 
-- `iOS/Info.plist` sets supported orientations, status bar and device family for mobile devices.
-- `macOS/Info.plist` describes a macOS `.app` bundle, for the DesktopGL and DesktopVK platforms only. It is a template: `macOS/MacBundle.targets` fills in the `$(...)` tokens from `Identity.props` and writes the result next to the binaries. Edit this file, not the generated copy.
+Read the [AI-assisted engineering case study](docs/CASE_STUDY.md), [scenario
+format](docs/SCENARIOS.md), [asset credits](THIRD_PARTY_ASSETS.md) and
+[roadmap](docs/ROADMAP.md). The initial project setup and first rendering were
+performed by Nader Naderi; the laboratory implementation, tests and documentation
+were AI-assisted, with verification gates designed to make results inspectable.
+The project does not call an AI model at runtime.
 
-## Notes
+[Continuous verification](https://github.com/nader-naderi/IndustrialDispatch/actions)
+records build, regression, headless and graphical smoke execution. No result or
+platform is considered verified until its corresponding check actually passes.
 
-The MonoGame version is managed centrally in `Directory.Packages.props`, to make it easier to update the entire project at once. You can still override it per project if you need to.
+## Licensing
 
+The third-party assets are distributed under their listed CC0 terms; artwork
+credits are preserved. No license for the original game source is implied by
+public repository visibility. A release/source license will be selected by the
+project owner before broad distribution.

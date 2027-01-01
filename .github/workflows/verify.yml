@@ -1,0 +1,50 @@
+name: Verify laboratory
+on:
+  push:
+    branches: [main, 'engineering/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore IndustrialDispatch.sln
+      - name: Build
+        run: dotnet build IndustrialDispatch.sln -c Release --no-restore
+      - name: Unit and regression tests
+        run: dotnet test Tests/IndustrialDispatch.Tests -c Release --no-build --logger "trx;LogFileName=tests.trx"
+      - name: Reproducible experiments
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          for scenario in parallel junction repair; do
+            dotnet run --project Tools/LabRunner -c Release --no-build -- "Content/Assets/Scenarios/$scenario.json" 10000 > "artifacts/$scenario.json"
+            dotnet run --project Tools/LabRunner -c Release --no-build -- "Content/Assets/Scenarios/$scenario.json" 10000 > "artifacts/$scenario.replay.json"
+            python -c "import json; a=json.load(open('artifacts/$scenario.json')); b=json.load(open('artifacts/$scenario.replay.json')); assert a['hash']==b['hash']; assert a['metrics']['Conserved']; assert a['metrics']==b['metrics']"
+          done
+      - name: Linux graphical smoke prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgl1 libglx-mesa0 libopenal1
+      - name: Graphical runtime smoke (virtual display)
+        if: runner.os == 'Linux'
+        run: |
+          set -o pipefail
+          timeout 45s xvfb-run -a env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 dotnet run --project Platforms/DesktopGL -c Release --no-build -- --smoke --screenshot "$(pwd)/artifacts/laboratory.png" | tee artifacts/gui-smoke.log
+          grep -q 'LAB-SMOKE OK' artifacts/gui-smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: laboratory-evidence-${{ matrix.os }}
+          path: |
+            artifacts/
+            Tests/IndustrialDispatch.Tests/TestResults/

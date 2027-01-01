@@ -20,13 +20,13 @@
 
     <!-- Your unique app identity. Change this before publishing to any store.
          Becomes the Android package name and the iOS bundle identifier. -->
-    <ApplicationId>com.companyname.industrialdispatch</ApplicationId>
+    <ApplicationId>com.nadernaderi.industrialdispatch</ApplicationId>
 
     <!-- Build number, incremented every store submission. Android versionCode, iOS CFBundleVersion. -->
     <ApplicationVersion>1</ApplicationVersion>
 
     <!-- Public version string players see. Android versionName, iOS CFBundleShortVersionString. -->
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
 
   </PropertyGroup>
 
