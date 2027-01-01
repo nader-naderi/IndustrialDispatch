@@ -1,0 +1,66 @@
+# Release hardening and verification gates
+
+## What v0.2 adds
+
+- The default launch is a complete five-contract puzzle campaign with completion,
+  failure, retry, hints, stars, scores and progressive unlocking.
+- Save version 1 persists best results with recovery. No service is required.
+- The lab, deterministic state hashes, previous test cases and asset credits are
+  preserved.
+- Cross-platform CI builds game and lab, executes headless reference solutions,
+  tests and replays, and creates self-contained Windows/Linux package artifacts.
+  Linux graphical smoke launches both the project and final packaged executable.
+
+## Local verification records
+
+The Linux Release build finished with zero warnings/errors; all 34 tests passed,
+all five authored contract reference routes earned three stars, and the actual
+campaign renderer completed its first contract. The self-contained Linux package
+was built and its executable independently completed the same graphical smoke
+from the repository root. See [local evidence](evidence/campaign-local-linux.json).
+This does not certify physical input or Windows packaged launch.
+
+[Player quickstart](PLAY.md) is shipped alongside the program and asset credits.
+
+## Build from a clean checkout
+
+```sh
+dotnet restore IndustrialDispatch.sln
+dotnet build IndustrialDispatch.sln -c Release --no-restore
+dotnet test Tests/IndustrialDispatch.Tests -c Release --no-build
+```
+
+After adding project references, restoring the full solution avoids stale NuGet
+project metadata (NU1105). The original clean Windows setup was verified by the
+owner. See current CI for new revision evidence.
+
+## Package
+
+```powershell
+./scripts/package.ps1 -Runtime win-x64
+```
+```sh
+bash scripts/package.sh linux-x64
+```
+
+Run the packaged game executable directly; do not move individual files out of
+the package. Both scripts check executable, engine DLL, XNB and JSON data.
+Native graphics/system drivers remain system requirements. CI artifacts may be
+downloaded from successful workflow runs. No public release has been created.
+
+## Checklist before a 1.0 free release
+
+| Gate | State |
+|---|---|
+| Strict data validation, core invariants and repeatable original lab | Automated |
+| Every campaign level achievable, reward/budget validation, saved progress | Automated |
+| Windows/Linux package build and layout | CI |
+| Linux package actual graphical startup and completion | Automated smoke |
+| Windows actual mouse/keyboard session and packaged launch | Owner must verify |
+| Independent players try all five contracts, UI/accessibility and pacing | Pending |
+| High-DPI, alternative resolutions, audio/accessibility options | Pending |
+| Distinct app icon, assets and source/binary license chosen by owner | Pending |
+| Distribution venue, install/removal experience and download verification | Pending |
+
+The release candidate is playable, not a claim of market readiness. Do not mark
+the unchecked gates passed based on test counts alone.

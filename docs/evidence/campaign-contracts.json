@@ -1,0 +1,67 @@
+[
+  {
+    "id": "repair",
+    "result": {
+      "Score": 1180,
+      "Stars": 3,
+      "Delivered": 22,
+      "Ticks": 30,
+      "BeltsUsed": 3,
+      "HintsUsed": 0
+    },
+    "hash": "456fc63fa534b4de4a6cf8188765dae8a0f1db9dd6d7f821d92ed5f9eb09afea",
+    "conserved": true
+  },
+  {
+    "id": "detour",
+    "result": {
+      "Score": 1220,
+      "Stars": 3,
+      "Delivered": 16,
+      "Ticks": 46,
+      "BeltsUsed": 13,
+      "HintsUsed": 0
+    },
+    "hash": "9d8032b039c39c6870dc8838e5e77096a2f24de29020a8949eb09f203199099d",
+    "conserved": true
+  },
+  {
+    "id": "double",
+    "result": {
+      "Score": 1100,
+      "Stars": 3,
+      "Delivered": 36,
+      "Ticks": 44,
+      "BeltsUsed": 4,
+      "HintsUsed": 0
+    },
+    "hash": "d446e47c2992a64f10a5827ff9ea6e6ee02c6ae85d3434c3a7d0a66a9c13207a",
+    "conserved": true
+  },
+  {
+    "id": "switchback",
+    "result": {
+      "Score": 1285,
+      "Stars": 3,
+      "Delivered": 18,
+      "Ticks": 52,
+      "BeltsUsed": 15,
+      "HintsUsed": 0
+    },
+    "hash": "aa93c6ddc614b540f362ecae24207302486f9868796f02f7d83573990b0e2392",
+    "conserved": true
+  },
+  {
+    "id": "finale",
+    "result": {
+      "Score": 1145,
+      "Stars": 3,
+      "Delivered": 40,
+      "Ticks": 48,
+      "BeltsUsed": 7,
+      "HintsUsed": 0
+    },
+    "hash": "a064f77a4e9e24daab032de09672ffa4ca7cff34b36aefd1dbd2d86c9952e96a",
+    "conserved": true
+  }
+]

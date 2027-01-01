@@ -265,3 +265,14 @@ baseline contention; only after the resulting loop is fun should scope expand.
 **Related documents:** [Architecture atlas](DIAGRAMS.md) · [Local evidence](evidence/local-linux.json)
 · [Architecture contracts](ARCHITECTURE.md) · [Scenario schema](SCENARIOS.md) ·
 [Case study](CASE_STUDY.md) · [Milestones](ROADMAP.md) · [Asset provenance](../THIRD_PARTY_ASSETS.md).
+
+## 11. v0.2 follow-up: game rules and release candidate
+
+The initial v0.1 study is preserved above as a historical verified baseline.
+The next implementation adds a five-contract puzzle campaign and a pure
+ContractSession wrapper, time/stock constraints, reward and persistence logic,
+player feedback and self-contained packaging. Existing simulation semantics and
+golden hashes remain unchanged. The new design and verified level-feasibility
+results are in [Campaign](CAMPAIGN.md), [raw campaign evidence](evidence/campaign-contracts.json),
+and [Release readiness](RELEASE.md). The fairness experiment is still future
+work; a bounded playable game was prioritized over alternate arbitration.

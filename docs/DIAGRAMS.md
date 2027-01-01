@@ -232,3 +232,21 @@ flowchart LR
 
 Future components are bounded by the [milestone acceptance gates](ROADMAP.md);
 they are not represented as working features today.
+
+## 9. Campaign boundary — v0.2 implemented
+
+```mermaid
+flowchart LR
+    ContractJSON["Five contract constraints and maps"] --> Session["Pure ContractSession"]
+    Session --> World["Existing deterministic DispatchWorld"]
+    Game["Campaign presentation"] --> Session
+    Session --> Rewards["Win/loss and score"]
+    Game --> Progress["ProgressStore"]
+    Rewards --> Progress
+    Progress --> Save["Versioned JSON and backup"]
+    Solver["Headless reference solver"] --> Session
+    Verification["Regression tests"] --> Session
+    Verification --> Progress
+```
+
+See the complete [v0.2 campaign state machine and rules](CAMPAIGN.md).

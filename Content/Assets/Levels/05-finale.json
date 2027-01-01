@@ -1,0 +1,61 @@
+{
+  "id": "finale",
+  "title": "Night dispatch",
+  "brief": "Two stalled lines and tight stock. Finish the final shift before the clock runs out.",
+  "deliveryGoal": 40,
+  "tickLimit": 60,
+  "beltBudget": 8,
+  "scenario": {
+    "name": "Night dispatch",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R>...>>>X...#",
+      "#............#",
+      "#............#",
+      "#R>>....>X...#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 3,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "direction": "East"
+    }
+  ],
+  "goldTickTarget": 50
+}

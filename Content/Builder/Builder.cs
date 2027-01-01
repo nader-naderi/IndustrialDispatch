@@ -70,6 +70,7 @@ public class Builder : ContentBuilder
 
         content.Include<WildcardRule>("Textures/*.png");
         content.IncludeCopy<WildcardRule>("Scenarios/*.json");
+        content.IncludeCopy<WildcardRule>("Levels/*.json");
         return content;
     }
 }
