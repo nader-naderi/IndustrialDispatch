@@ -1,0 +1,41 @@
+{
+  "base": "3d5a7e6ad8195222c658305fa580ef79aaeb7057",
+  "pre_fix_diagnostic": [
+    "settings THREW: InvalidDataException",
+    "progress THREW: InvalidDataException",
+    "missing primary: 0 best records, warning=<none>",
+    "sparse progress: third unlocked=True"
+  ],
+  "release_build": {
+    "warnings": 0,
+    "errors": 0,
+    "seconds": 31.89
+  },
+  "regressions": {
+    "passed": 109,
+    "failed": 0,
+    "skipped": 0,
+    "new_cases": 20
+  },
+  "all_nine_reference_records_equal_v06": true,
+  "graphical_fair_junction": {
+    "rendered_frames": 51,
+    "simulation_ticks": 50,
+    "delivered": 20,
+    "score": 1100,
+    "stars": 3,
+    "audio_attempts": 10,
+    "audio_played": 10,
+    "peak_particles": 96
+  },
+  "menu_smoke": {
+    "delivered": 22,
+    "score": 1180,
+    "stars": 3,
+    "reduced_motion": true,
+    "sound_enabled": false,
+    "audio_attempts": 0,
+    "peak_particles": 0
+  },
+  "environment": "Linux SDL offscreen/software GL, virtual OpenAL. No physical input or speaker test in this local run."
+}

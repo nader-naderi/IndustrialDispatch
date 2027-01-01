@@ -33,8 +33,7 @@ public sealed partial class CampaignGame
         var mode=GraphicsDevice.Adapter.CurrentDisplayMode;
         var chosen=_draft.ForDisplay(mode.Width,mode.Height);
         // Keep the 16:10 ratio, including desktops smaller than the lowest preset.
-        var size=chosen.WindowSize;
-        var fit=CanvasViewport.Fit(Math.Min(size.Width,Math.Max(1,mode.Width)),Math.Min(size.Height,Math.Max(1,mode.Height)));
+        var fit=chosen.WindowFit(mode.Width,mode.Height);
         var old=_preferences;
         try
         {
@@ -70,6 +69,8 @@ public sealed partial class CampaignGame
     private void ActivateMenu()
     {
         var old=_navigation.Screen;
+        if(old==CampaignScreen.Pause&&_navigation.Selection!=0)
+        {RequestDiscard(_navigation.Selection==1?ShiftDiscardAction.ReturnToCenter:ShiftDiscardAction.Quit);return;}
         var command=_navigation.Activate();
         if(old!=CampaignScreen.Settings&&_navigation.Screen==CampaignScreen.Settings)_draft=_preferences;
         switch(command.Action)
@@ -79,7 +80,7 @@ public sealed partial class CampaignGame
             case MenuAction.SettingsEdit:AdjustSetting(1);break;
             case MenuAction.ApplySettings:ApplyPreferences();break;
             case MenuAction.Quit:Exit();break;
-            case MenuAction.Locked:_frontNotice="COMPLETE THE PREVIOUS CONTRACT TO UNLOCK";break;
+            case MenuAction.Locked:_frontNotice="COMPLETE EARLIER CONTRACTS TO UNLOCK";break;
         }
     }
 
@@ -116,17 +117,17 @@ public sealed partial class CampaignGame
         bool contracts=_navigation.Screen==CampaignScreen.Contracts;
         if(contracts&&(Pressed(keys,Keys.PageUp)||clicked&&PreviousPage.Contains(_cursor))){_navigation.MovePage(-1);return;}
         if(contracts&&(Pressed(keys,Keys.PageDown)||clicked&&NextPage.Contains(_cursor))){_navigation.MovePage(1);return;}
-        if(Pressed(keys,Keys.Up))_navigation.Move(contracts?-2:-1);
-        if(Pressed(keys,Keys.Down))_navigation.Move(contracts?2:1);
+        if(Pressed(keys,Keys.Up)){if(contracts)_navigation.MoveCard(0,-1);else _navigation.Move(-1);}
+        if(Pressed(keys,Keys.Down)){if(contracts)_navigation.MoveCard(0,1);else _navigation.Move(1);}
         if(Pressed(keys,Keys.Left))
         {
             if(_navigation.Screen==CampaignScreen.Settings)AdjustSetting(-1);
-            else if(contracts)_navigation.Move(-1);
+            else if(contracts)_navigation.MoveCard(-1,0);
         }
         if(Pressed(keys,Keys.Right))
         {
             if(_navigation.Screen==CampaignScreen.Settings)AdjustSetting(1);
-            else if(contracts)_navigation.Move(1);
+            else if(contracts)_navigation.MoveCard(1,0);
         }
         if(Pressed(keys,Keys.Tab))_navigation.Move(1);
         if(Pressed(keys,Keys.Enter)||Pressed(keys,Keys.Space))ActivateMenu();
@@ -143,7 +144,7 @@ public sealed partial class CampaignGame
         Text("INDUSTRIAL DISPATCH",40,19,3,Yellow);
         Text(heading,40,58,4,Paper);
         Text(subtitle,42,99,1,Dim);
-        Text("V0.6.0",1122,30,2,Dim);
+        Text("V0.7.0",1122,30,2,Dim);
     }
 
     private void MenuFooter(string hint)
@@ -212,8 +213,8 @@ public sealed partial class CampaignGame
             Fill(r,select?new Color(40,58,65):Panel);Border(r,select?Yellow:Frame,select?3:1);
             if(select)Fill(new Rectangle(r.X,r.Y,7,r.Height),Yellow);
             Text($"{i+1:00}  {c.Title}",r.X+18,r.Y+16,2,unlocked?Paper:Dim);
-            string state=has?"COMPLETE":unlocked?"READY":"LOCKED";
-            Text(state,r.X+18,r.Y+43,2,has?Mint:unlocked?Yellow:Dim);
+            string state=!unlocked?"LOCKED":has?"COMPLETE":"READY";
+            Text(state,r.X+18,r.Y+43,2,!unlocked?Dim:has?Mint:Yellow);
             Text($"STARS {(has?best.Stars:0)}/3",r.X+182,r.Y+43,2,Yellow);
             Text(has?$"BEST SCORE {best.Score}":"NO SAVED RESULT",r.X+18,r.Y+73,2,Dim);
             Text($"{c.DeliveryGoal} CARGO / {c.TickLimit} TICKS",r.X+18,r.Y+101,1,Dim);
@@ -232,7 +233,7 @@ public sealed partial class CampaignGame
         MenuCard(SettingItem(0),0,"WINDOW SIZE",$"{size.Width} X {size.Height}  |  RESIZABLE WITH LETTERBOX");
         MenuCard(SettingItem(1),1,"ROUTE GUIDE",$"{(_draft.RouteGuide?"ON":"OFF")}  |  SHOW GAPS AND CONNECTED LOADING BAYS");
         MenuCard(SettingItem(2),2,"REDUCED MOTION",$"{(_draft.ReducedMotion?"ON":"OFF")}  |  DISABLE INTERPOLATION / PULSES / PARTICLES");
-        MenuCard(SettingItem(3),3,"SOUND EFFECTS",$"{(_draft.SoundEffects?"ON":"OFF")}  |  BUILD / DELIVERY / COMPLETION CUES");
+        MenuCard(SettingItem(3),3,"SOUND EFFECTS",$"{(_draft.SoundEffects?"ON":"OFF")}  |  {(_audioUnavailable?"AUDIO DEVICE UNAVAILABLE":"BUILD / DELIVERY / COMPLETION CUES")}");
         MenuCard(SettingItem(4),4,"APPLY AND BACK","SAVE PRESENTATION PREFERENCES LOCALLY");
         Text("DISPLAY PRESETS MAY FALL BACK ON SMALLER SCREENS.",160,672,2,Dim);
         MenuFooter("UP DOWN SELECT / LEFT RIGHT OR ENTER CHANGE / ESC CANCEL");

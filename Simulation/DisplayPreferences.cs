@@ -13,6 +13,13 @@ public readonly record struct DisplayPreferences(int Preset, bool RouteGuide, bo
     {
         0 => (960,600), 2 => (1600,1000), _ => (1280,800)
     };
+    /// <summary>Actual safe window dimensions, even below the smallest preset.</summary>
+    public (int Width,int Height) WindowFit(int width,int height)
+    {
+        var size=ForDisplay(width,height).WindowSize;
+        var fit=CanvasViewport.Fit(Math.Min(size.Width,Math.Max(1,width)),Math.Min(size.Height,Math.Max(1,height)));
+        return (fit.Width,fit.Height);
+    }
     public DisplayPreferences CycleSize(int direction) =>
         this with { Preset = ((Preset+Math.Sign(direction))%PresetCount+PresetCount)%PresetCount };
     public DisplayPreferences ForDisplay(int width,int height)
@@ -45,7 +52,7 @@ public sealed class DisplayPreferencesStore
             if(!settings.Valid)throw new InvalidDataException();
             return (settings,null);
         }
-        catch(Exception ex) when(ex is IOException or JsonException or UnauthorizedAccessException)
+        catch(Exception ex) when(ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
         {return (DisplayPreferences.Default,"SETTINGS INVALID - USING DEFAULTS");}
     }
     public void Save(DisplayPreferences value)

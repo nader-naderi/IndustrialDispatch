@@ -24,6 +24,15 @@ public sealed class CampaignNavigation
     {
         if (Count > 0) Selection=((Selection+delta)%Count+Count)%Count;
     }
+    public void MoveCard(int horizontal,int vertical)
+    {
+        if(Screen!=CampaignScreen.Contracts)return;
+        int start=Selection/8*8,local=Selection%8;
+        int row=Math.Clamp(local/2+Math.Sign(vertical),0,3);
+        int column=Math.Clamp(local%2+Math.Sign(horizontal),0,1);
+        int next=start+row*2+column;
+        if(next<Math.Min(start+8,Count))Selection=next;
+    }
     public void MovePage(int delta)
     {
         if(Screen!=CampaignScreen.Contracts)return;
@@ -76,4 +85,12 @@ public static class CompassBrush
         if(steps==0) steps=Math.Sign(wheelDelta);
         return (Direction)(((int)current+steps%4+4)%4);
     }
+}
+
+
+public enum ShiftDiscardAction { None, Retry, Cycle, ReturnToCenter, Quit }
+public static class ShiftDiscardGuard
+{
+    public static bool NeedsConfirmation(ContractPhase phase,long ticks,int editRevision,int hintsUsed)
+        =>phase is not (ContractPhase.Won or ContractPhase.Lost)&&(ticks>0||editRevision>0||hintsUsed>0);
 }

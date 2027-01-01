@@ -9,7 +9,12 @@ public sealed class CampaignProgress
     private readonly Dictionary<string, BestResult> _best = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, BestResult> Best { get; }
     public CampaignProgress() => Best = new System.Collections.ObjectModel.ReadOnlyDictionary<string, BestResult>(_best);
-    public bool IsUnlocked(CampaignCatalog catalog, int index) => index >= 0 && index < catalog.Count && (index == 0 || _best.ContainsKey(catalog[index - 1].Id));
+    public bool IsUnlocked(CampaignCatalog catalog, int index)
+    {
+        if(index<0||index>=catalog.Count)return false;
+        for(int i=0;i<index;i++)if(!_best.ContainsKey(catalog[i].Id))return false;
+        return true;
+    }
     public int FirstUnfinished(CampaignCatalog catalog)
     {
         for (int i=0;i<catalog.Count;i++) if (!_best.ContainsKey(catalog[i].Id)) return i;
@@ -38,38 +43,38 @@ public sealed class ProgressStore
     public ProgressStore(string path) => Path = System.IO.Path.GetFullPath(path);
     public (CampaignProgress Progress, string? Warning) Load()
     {
-        var progress = new CampaignProgress();
-        try
+        bool primaryExists=File.Exists(Path);
+        if(primaryExists)
         {
-            if (!File.Exists(Path)) return (progress, null);
-            if (new FileInfo(Path).Length > 1024 * 1024) throw new InvalidDataException();
-            var save = JsonSerializer.Deserialize<SaveFile>(File.ReadAllText(Path), Options);
-            if (save is null || save.Version != 1 || save.Best is null || save.Best.Count > 64)
+            try { return (ReadValid(Path),null); }
+            catch(Exception ex) when(ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException) { }
+        }
+        // A missing primary can indicate interrupted migration or a restored
+        // backup. Reading never modifies either file.
+        string backup=Path+".bak";
+        bool backupExists=!Path.EndsWith(".bak",StringComparison.Ordinal)&&File.Exists(backup);
+        if(backupExists)
+        {
+            try {return (ReadValid(backup),"RECOVERED PREVIOUS SAVE");}
+            catch(Exception ex) when(ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException) { }
+        }
+        return (new CampaignProgress(),primaryExists||backupExists?"SAVE INVALID - STARTING NEW PROGRESS":null);
+    }
+
+    private static CampaignProgress ReadValid(string path)
+    {
+        if(new FileInfo(path).Length>1024*1024)throw new InvalidDataException();
+        var save=JsonSerializer.Deserialize<SaveFile>(File.ReadAllText(path),Options);
+        if(save is null||save.Version!=1||save.Best is null||save.Best.Count>64)throw new InvalidDataException();
+        var progress=new CampaignProgress();
+        foreach(var entry in save.Best)
+        {
+            if(string.IsNullOrWhiteSpace(entry.Key)||entry.Key.Length>40||
+                entry.Value.Stars is <1 or >3||entry.Value.Score<0||entry.Value.Ticks<=0)
                 throw new InvalidDataException();
-            foreach (var entry in save.Best)
-            {
-                if (string.IsNullOrWhiteSpace(entry.Key) || entry.Key.Length > 40 ||
-                    entry.Value.Stars is < 1 or > 3 || entry.Value.Score < 0 || entry.Value.Ticks <= 0)
-                    throw new InvalidDataException();
-                progress.LoadBest(entry.Key, entry.Value);
-            }
-            return (progress, null);
+            progress.LoadBest(entry.Key,entry.Value);
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            // Recover from a previous complete backup. A corrupt file is not overwritten by Load.
-            try
-            {
-                var backup = new ProgressStore(Path + ".bak");
-                if (!Path.EndsWith(".bak", StringComparison.Ordinal) && File.Exists(backup.Path))
-                {
-                    var recovered = backup.Load();
-                    if (recovered.Warning is null) return (recovered.Progress, "RECOVERED PREVIOUS SAVE");
-                }
-            }
-            catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException) { }
-            return (new CampaignProgress(), "SAVE INVALID - STARTING NEW PROGRESS");
-        }
+        return progress;
     }
 
     public void Save(CampaignProgress progress)

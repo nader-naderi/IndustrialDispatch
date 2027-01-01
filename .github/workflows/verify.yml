@@ -33,13 +33,13 @@ jobs:
             python -c "import json; a=json.load(open('artifacts/$scenario.json')); b=json.load(open('artifacts/$scenario.replay.json')); assert a['hash']==b['hash']; assert a['metrics']['Conserved']; assert a['metrics']==b['metrics']"
           done
           dotnet run --project Tools/LabRunner -c Release --no-build -- --campaign Content/Assets/Levels > artifacts/contracts.json
-          python -c "import json; solved=json.load(open('artifacts/contracts.json')); assert solved[:8]==json.load(open('docs/evidence/v04-contracts.json')); assert len(solved)==9 and all(c['conserved'] and all(d['delivered'] >= d['Minimum'] for d in c['depots']+c.get('sources',[])) for c in solved)"
+          python -c "import json; solved=json.load(open('artifacts/contracts.json')); assert solved==json.load(open('docs/evidence/v06-contracts.json')); assert len(solved)==9 and all(c['conserved'] and all(d['delivered'] >= d['Minimum'] for d in c['depots']+c.get('sources',[])) for c in solved)"
           dotnet run --project Tools/LabRunner -c Release --no-build -- --compare Content/Assets/Scenarios/junction.json 10000 > artifacts/fairness.json
           dotnet run --project Tools/LabRunner -c Release --no-build -- --compare Content/Assets/Scenarios/junction.json 10000 > artifacts/fairness.replay.json
           python -c "import json; a=json.load(open('artifacts/fairness.json')); b=json.load(open('artifacts/fairness.replay.json')); assert [(x['hash'],x['metrics'],x['sources']) for x in a['results']]==[(x['hash'],x['metrics'],x['sources']) for x in b['results']]; assert a['results'][1]['deliverySpread'] < a['results'][0]['deliverySpread']"
       - name: Linux graphical smoke prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth xdotool libgl1 libglx-mesa0 libopenal1
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth xdotool x11-utils libgl1 libglx-mesa0 libopenal1
       - name: Graphical runtime smoke (virtual display)
         if: runner.os == 'Linux'
         run: |
@@ -65,7 +65,7 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/package.ps1 -Runtime win-x64
-          $archive = "artifacts/IndustrialDispatch-0.6.0-win-x64.zip"
+          $archive = "artifacts/IndustrialDispatch-0.7.0-win-x64.zip"
           Compress-Archive -Path "artifacts/package/win-x64/*" -DestinationPath $archive -Force
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $archive -Leaf)" | Set-Content "$archive.sha256" -Encoding ascii
@@ -86,13 +86,16 @@ jobs:
           grep -q 'INPUT-SMOKE OK' artifacts/input-smoke.log
           grep -q 'SETTINGS-INPUT OK' artifacts/input-smoke.log
           grep -q 'MENU-INPUT OK' artifacts/input-smoke.log
-          tar -czf artifacts/IndustrialDispatch-0.6.0-linux-x64.tar.gz -C artifacts/package/linux-x64 .
-          (cd artifacts && sha256sum IndustrialDispatch-0.6.0-linux-x64.tar.gz > IndustrialDispatch-0.6.0-linux-x64.tar.gz.sha256)
+          timeout 240s xvfb-run -a -s "-screen 0 1280x800x24" bash scripts/playthrough-input.sh "$(pwd)/artifacts/package/linux-x64/IndustrialDispatch" docs/evidence/v06-contracts.json | tee artifacts/playthrough-input.log
+          grep -q 'PLAYTHROUGH OK: 9/9' artifacts/playthrough-input.log
+          grep -q 'PLAYTHROUGH CLEAN EXIT' artifacts/playthrough-input.log
+          tar -czf artifacts/IndustrialDispatch-0.7.0-linux-x64.tar.gz -C artifacts/package/linux-x64 .
+          (cd artifacts && sha256sum IndustrialDispatch-0.7.0-linux-x64.tar.gz > IndustrialDispatch-0.7.0-linux-x64.tar.gz.sha256)
       - name: Upload standalone package
         uses: actions/upload-artifact@v4
         with:
-          name: industrial-dispatch-0.6-${{ matrix.os }}
-          path: artifacts/IndustrialDispatch-0.6.0-*
+          name: industrial-dispatch-0.7-${{ matrix.os }}
+          path: artifacts/IndustrialDispatch-0.7.0-*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
