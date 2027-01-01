@@ -17,6 +17,7 @@ public interface IReadOnlyDispatchWorld
     bool Contains(int x, int y);
     Tile TileAt(int x, int y);
     long CargoAt(int x, int y);
+    long DeliveredAt(int x, int y);
     string StateHash();
 }
 
@@ -31,6 +32,7 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
     private long[] _current;
     private long[] _next;
     private readonly bool[] _reserved;
+    private readonly long[] _depotDeliveries;
     private long _tick, _spawned, _delivered, _blocked;
     private int _inTransit;
     public DispatchWorld(Scenario scenario)
@@ -40,6 +42,7 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
         _current = new long[_tiles.Length];
         _next = new long[_tiles.Length];
         _reserved = new bool[_tiles.Length];
+        _depotDeliveries = new long[_tiles.Length];
     }
 
     public int Width => _scenario.Width;
@@ -51,6 +54,8 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
     private int Index(int x, int y) => Contains(x, y) ? y * Width + x : throw new ArgumentOutOfRangeException(nameof(x), "Outside map.");
     public Tile TileAt(int x, int y) => _tiles[Index(x, y)];
     public long CargoAt(int x, int y) => _current[Index(x, y)];
+    /// <summary>Cumulative deliveries at this cell; non-depot cells always return zero.</summary>
+    public long DeliveredAt(int x, int y) => _depotDeliveries[Index(x, y)];
 
     public bool TrySetBelt(int x, int y, Direction? direction)
     {
@@ -91,7 +96,7 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
             }
             _reserved[target] = true;
             _next[i] = 0;
-            if (_tiles[target].Kind == TileKind.Sink) { _delivered++; _inTransit--; }
+            if (_tiles[target].Kind == TileKind.Sink) { _delivered++; _depotDeliveries[target]++; _inTransit--; }
             else _next[target] = cargo;
         }
         if (_tick % _scenario.SourcePeriod == 0)
@@ -106,7 +111,7 @@ public sealed class DispatchWorld : IReadOnlyDispatchWorld
         (_current, _next) = (_next, _current);
     }
 
-    /// <summary>Stable cross-process state fingerprint, excluding elapsed wall-clock time.</summary>
+    /// <summary>Legacy v0.1 transport fingerprint (excludes wall-clock time and v0.4 per-depot counters).</summary>
     public string StateHash()
     {
         using var buffer = new MemoryStream();

@@ -2,17 +2,17 @@
 
 **A free desktop logistics puzzle game and deterministic engineering laboratory built in C# and MonoGame.**
 
-Manage five freight contracts, repair and route conveyor belts with limited stock,
+Manage eight freight contracts, repair and route conveyor belts with limited stock,
 and meet a delivery deadline. Earn three-star ratings, improve your routes, and
 unlock the next shift. A separate laboratory makes the same simulation measurable,
 testable and reproducible.
 
-> **v0.3 route planning and onboarding preview.** The original v0.1 laboratory
+> **v0.4 district logistics and depot quotas.** The original v0.1 laboratory
 > remains available. Automated verification and package builds are evidence of
 > engineering readiness, not a claim that external playtesting or commercial
 > release is complete.
 
-![Actual v0.3 planning screenshot: route breaks and connected bay counter](docs/media/route-planning.png)
+![Actual v0.4 market rush district, with depot quotas and vehicle/freight artwork](docs/media/v04-city.png)
 
 ## Play
 
@@ -30,7 +30,7 @@ meter progresses. Pause to change the route or single-step. Win to unlock the ne
 contract. Improvement earns more points, and each puzzle has a tested three-star
 reference solution. A hint highlights one missing segment but costs a star and
 score. The stock budget applies only to extra belt cells; removing an added empty
-belt refunds it. Fixed structures and occupied belts cannot be deleted. The optional route check traces each loading bay to its actual destination, identifies gaps and loops, and never guarantees throughput. Undo restores an edit and stock before the next tick.
+belt refunds it. Fixed structures and occupied belts cannot be deleted. The optional route check traces each loading bay to its actual destination, identifies gaps and loops, and never guarantees throughput. Undo restores an edit and stock before the next tick. Contracts 6–8 require each labeled depot to reach its individual quota; the aggregate delivery target alone does not win.
 
 | Control | Action |
 |---|---|
@@ -109,7 +109,7 @@ bash scripts/package.sh linux-x64
 
 The scripts build self-contained .NET packages and verify required runtime files.
 [GitHub Actions](https://github.com/nader-naderi/IndustrialDispatch/actions)
-builds Windows/Linux, runs 34 automated tests, validates all five reference
+builds Windows/Linux, runs the automated regression suite, validates all eight reference
 solutions, replays the original lab, runs Linux graphical smoke, and uploads
 standalone packages and evidence when jobs pass. These are CI artifacts, not
 public release announcements. Linux package still needs a compatible desktop
@@ -120,6 +120,7 @@ player feedback are outstanding. [Release checklist](docs/RELEASE.md).
 
 - [v0.2 campaign rules, mechanics and architecture](docs/CAMPAIGN.md)
 - [v0.3 route planning, undo and topology inspection](docs/ROUTE_PLANNING.md)
+- [v0.4 depot quotas, district logistics, art integration](docs/DISTRICT_LOGISTICS.md)
 - [v0.2 reference-route results](docs/evidence/campaign-contracts.json)
 - [v0.1 technical white paper](docs/WHITEPAPER.md) and [online architecture atlas](docs/DIAGRAMS.md)
 - [Original engineering case study](docs/CASE_STUDY.md), [baseline lab evidence](docs/evidence/local-linux.json)

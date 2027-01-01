@@ -17,7 +17,10 @@ try
             for (int i=0;i<contract.TickLimit;i++) play.Advance();
             if (play.Phase != ContractPhase.Won || !play.World.Metrics.Conserved)
                 throw new InvalidOperationException($"Contract cannot be completed: {contract.Id}");
-            solved.Add(new { id = contract.Id, result = play.Result, hash = play.World.StateHash(), conserved = play.World.Metrics.Conserved });
+            solved.Add(new { id = contract.Id, result = play.Result, hash = play.World.StateHash(),
+                conserved = play.World.Metrics.Conserved, blockedMoves = play.World.Metrics.BlockedMoves,
+                depots = contract.DepotGoals.Select(goal => new {
+                    goal.X, goal.Y, goal.Minimum, delivered = play.World.DeliveredAt(goal.X, goal.Y) }) });
         }
         Console.WriteLine(JsonSerializer.Serialize(solved, new JsonSerializerOptions { WriteIndented = true }));
         return 0;

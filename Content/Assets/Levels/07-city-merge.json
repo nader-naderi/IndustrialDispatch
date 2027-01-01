@@ -1,0 +1,69 @@
+{
+  "id": "city-merge",
+  "title": "Market rush",
+  "brief": "Feed two loading bays into one shared avenue, and keep the market depot supplied. Watch the bottleneck.",
+  "theme": "City",
+  "deliveryGoal": 34,
+  "tickLimit": 72,
+  "goldTickTarget": 63,
+  "beltBudget": 8,
+  "scenario": {
+    "name": "Market rush",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 3,
+    "rows": [
+      "##############",
+      "#R>>.>v......#",
+      "#..##..>.>>X.#",
+      "#R>>.>^......#",
+      "#..#######...#",
+      "#.X<.<<.<<...#",
+      "#........^<<L#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "direction": "East"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "direction": "East"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "direction": "West"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "direction": "West"
+    }
+  ],
+  "depotGoals": [
+    {
+      "x": 11,
+      "y": 2,
+      "minimum": 20
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "minimum": 14
+    }
+  ]
+}

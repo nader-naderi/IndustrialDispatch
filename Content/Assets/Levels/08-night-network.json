@@ -1,0 +1,114 @@
+{
+  "id": "night-network",
+  "title": "Night network",
+  "brief": "Supply three independent districts before dawn. Detour around closed buildings and spend the remaining belts carefully.",
+  "theme": "NightCity",
+  "deliveryGoal": 47,
+  "tickLimit": 58,
+  "goldTickTarget": 48,
+  "beltBudget": 15,
+  "scenario": {
+    "name": "Night network",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R>>.####>>.X#",
+      "#....>>.>....#",
+      "#R>.>.>.v....#",
+      "#...####.>.>X#",
+      "#...#..#..#..#",
+      "#.X<.<.<.<.<L#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "South"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "direction": "East"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "direction": "North"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "direction": "West"
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "direction": "West"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "direction": "West"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "direction": "West"
+    }
+  ],
+  "depotGoals": [
+    {
+      "x": 12,
+      "y": 1,
+      "minimum": 16
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "minimum": 15
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "minimum": 16
+    }
+  ]
+}

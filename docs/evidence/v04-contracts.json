@@ -1,0 +1,167 @@
+[
+  {
+    "id": "repair",
+    "result": {
+      "Score": 1180,
+      "Stars": 3,
+      "Delivered": 22,
+      "Ticks": 30,
+      "BeltsUsed": 3,
+      "HintsUsed": 0
+    },
+    "hash": "456fc63fa534b4de4a6cf8188765dae8a0f1db9dd6d7f821d92ed5f9eb09afea",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": []
+  },
+  {
+    "id": "detour",
+    "result": {
+      "Score": 1220,
+      "Stars": 3,
+      "Delivered": 16,
+      "Ticks": 46,
+      "BeltsUsed": 13,
+      "HintsUsed": 0
+    },
+    "hash": "9d8032b039c39c6870dc8838e5e77096a2f24de29020a8949eb09f203199099d",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": []
+  },
+  {
+    "id": "double",
+    "result": {
+      "Score": 1100,
+      "Stars": 3,
+      "Delivered": 36,
+      "Ticks": 44,
+      "BeltsUsed": 4,
+      "HintsUsed": 0
+    },
+    "hash": "d446e47c2992a64f10a5827ff9ea6e6ee02c6ae85d3434c3a7d0a66a9c13207a",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": []
+  },
+  {
+    "id": "switchback",
+    "result": {
+      "Score": 1285,
+      "Stars": 3,
+      "Delivered": 18,
+      "Ticks": 52,
+      "BeltsUsed": 15,
+      "HintsUsed": 0
+    },
+    "hash": "aa93c6ddc614b540f362ecae24207302486f9868796f02f7d83573990b0e2392",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": []
+  },
+  {
+    "id": "finale",
+    "result": {
+      "Score": 1145,
+      "Stars": 3,
+      "Delivered": 40,
+      "Ticks": 48,
+      "BeltsUsed": 7,
+      "HintsUsed": 0
+    },
+    "hash": "a064f77a4e9e24daab032de09672ffa4ca7cff34b36aefd1dbd2d86c9952e96a",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": []
+  },
+  {
+    "id": "warehouse",
+    "result": {
+      "Score": 1285,
+      "Stars": 3,
+      "Delivered": 21,
+      "Ticks": 32,
+      "BeltsUsed": 3,
+      "HintsUsed": 0
+    },
+    "hash": "749495456124dd6b2a83a34a1542b742bc4f8f3b9fadcbfc6c6e80302294dfa0",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": [
+      {
+        "X": 10,
+        "Y": 1,
+        "Minimum": 10,
+        "delivered": 11
+      },
+      {
+        "X": 2,
+        "Y": 4,
+        "Minimum": 10,
+        "delivered": 10
+      }
+    ]
+  },
+  {
+    "id": "city-merge",
+    "result": {
+      "Score": 1240,
+      "Stars": 3,
+      "Delivered": 34,
+      "Ticks": 53,
+      "BeltsUsed": 6,
+      "HintsUsed": 0
+    },
+    "hash": "69b99bfecb7a2b73f94e01974a146c5d5518657175f3f1d11d943bcae6fde21f",
+    "conserved": true,
+    "blockedMoves": 153,
+    "depots": [
+      {
+        "X": 11,
+        "Y": 2,
+        "Minimum": 20,
+        "delivered": 20
+      },
+      {
+        "X": 2,
+        "Y": 5,
+        "Minimum": 14,
+        "delivered": 14
+      }
+    ]
+  },
+  {
+    "id": "night-network",
+    "result": {
+      "Score": 1155,
+      "Stars": 3,
+      "Delivered": 49,
+      "Ticks": 45,
+      "BeltsUsed": 14,
+      "HintsUsed": 0
+    },
+    "hash": "6fe7885210c618170f6eeb5cf59be54f0c8df41a4041b90fdffa8dffe5f149bd",
+    "conserved": true,
+    "blockedMoves": 0,
+    "depots": [
+      {
+        "X": 12,
+        "Y": 1,
+        "Minimum": 16,
+        "delivered": 16
+      },
+      {
+        "X": 12,
+        "Y": 4,
+        "Minimum": 15,
+        "delivered": 16
+      },
+      {
+        "X": 2,
+        "Y": 6,
+        "Minimum": 16,
+        "delivered": 17
+      }
+    ]
+  }
+]

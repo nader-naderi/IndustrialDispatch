@@ -18,6 +18,16 @@ try {
                             'Content/Scenarios/parallel.json','IndustrialDispatch.Simulation.dll')) {
         if (-not (Test-Path (Join-Path $Output $required) -PathType Leaf)) { throw "Package missing $required" }
     }
+    foreach ($asset in @('Content/Levels/06-warehouse.json','Content/Levels/07-city-merge.json','Content/Levels/08-night-network.json','Content/Textures/Tilesets/CityExtension.xnb',
+                         'Content/Textures/Tilesets/ModernCity/Spritesheet/roguelikeCity_magenta.xnb','Content/Textures/Tilesets/Indoor/Spritesheet/roguelikeIndoor_transparent.xnb')) {
+        if (-not (Test-Path (Join-Path $Output $asset) -PathType Leaf)) { throw "Package missing $asset" }
+    }
+    foreach ($i in 1..5) {
+        if (-not (Test-Path (Join-Path $Output "Content/Textures/Vehicles/Vehicle$i.xnb") -PathType Leaf)) { throw "Package missing vehicle $i" }
+    }
+    foreach ($i in @(1,2,3,5,6,7,8,9,10)) {
+        if (-not (Test-Path (Join-Path $Output "Content/Textures/Props/Freight/Freight-$i.xnb") -PathType Leaf)) { throw "Package missing freight $i" }
+    }
     Copy-Item README.md,THIRD_PARTY_ASSETS.md,docs/PLAY.md -Destination $Output
     Write-Host "Verified package layout: $Output"
 } finally { Pop-Location }

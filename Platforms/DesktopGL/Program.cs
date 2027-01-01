@@ -7,8 +7,11 @@ int screenshotFlag = Array.IndexOf(args, "--screenshot");
 string? screenshot = screenshotFlag >= 0 && screenshotFlag + 1 < args.Length ? args[screenshotFlag + 1] : null;
 bool labSmoke = args.Contains("--smoke", StringComparer.Ordinal);
 bool lab = labSmoke || args.Contains("--lab", StringComparer.Ordinal);
+int levelFlag = Array.IndexOf(args, "--campaign-smoke-level");
+int smokeLevel = levelFlag >= 0 && levelFlag + 1 < args.Length && int.TryParse(args[levelFlag+1], out int level) ? level : 1;
+bool campaignSmoke = args.Contains("--campaign-smoke", StringComparer.Ordinal) || levelFlag >= 0;
 using Game game = lab ? new Game1(labSmoke, screenshot) :
-    new CampaignGame(args.Contains("--campaign-smoke", StringComparer.Ordinal), screenshot);
+    new CampaignGame(campaignSmoke, screenshot, smokeLevel);
 try { game.Run(); }
 catch (Exception error)
 {
