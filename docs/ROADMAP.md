@@ -49,3 +49,13 @@ Every milestone records the commit, changed behavior, tests, reproducible
 commands, actual result and limitations. CI and screenshot links are part of
 the portfolio, not decorative claims. User-defined design decisions and
 AI-generated implementation proposals are distinguished.
+
+## v0.2 scope update
+
+The playable campaign was prioritized before the fair-routing experiment.
+Five constrained contracts, progression, three-star scores, editable maps,
+keyboard/mouse controls, save recovery and package jobs now exist as a v0.2
+release candidate. All original v0.1 verification is preserved. The next gates
+are owner/manual playtesting and independent player feedback; fair arbitration
+is a separate future engineering experiment. See [campaign](CAMPAIGN.md) and
+[release checklist](RELEASE.md) for what is verified versus still outstanding.

@@ -1,0 +1,101 @@
+{
+  "id": "switchback",
+  "title": "The switchback",
+  "brief": "Thread cargo through the loading yard. Turn down and back up between two barriers.",
+  "deliveryGoal": 18,
+  "tickLimit": 78,
+  "beltBudget": 16,
+  "scenario": {
+    "name": "The switchback",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R..###....X.#",
+      "#...###......#",
+      "#...###......#",
+      "#............#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 2,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "direction": "South"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "direction": "South"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "direction": "South"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "direction": "North"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "direction": "North"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "direction": "North"
+    }
+  ],
+  "goldTickTarget": 55
+}

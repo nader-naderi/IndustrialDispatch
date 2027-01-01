@@ -1,0 +1,20 @@
+{
+  "environment": "Linux x64 with .NET 10 SDK 10.0.405",
+  "build": {
+    "errors": 0,
+    "warnings": 0,
+    "contentEntries": 28
+  },
+  "tests": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0
+  },
+  "referenceSolutions": {
+    "allFiveGold": true,
+    "conservationAllPassed": true
+  },
+  "sourceGraphicalSmoke": "CAMPAIGN-SMOKE OK: frames=34, delivered=22, stars=3, score=1180",
+  "packagedGraphicalSmoke": "CAMPAIGN-SMOKE OK: frames=34, delivered=22, stars=3, score=1180",
+  "limits": "Scripted model commands via actual offscreen SDL OpenGL graphics; physical input, Windows package launch and external playtesting not verified locally."
+}

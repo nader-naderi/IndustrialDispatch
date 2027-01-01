@@ -7,11 +7,24 @@ public readonly record struct DispatchMetrics(long Tick, long Spawned, long Deli
     public bool Conserved => Spawned == Delivered + InTransit;
 }
 
+public interface IReadOnlyDispatchWorld
+{
+    int Width { get; }
+    int Height { get; }
+    int TicksPerSecond { get; }
+    string Name { get; }
+    DispatchMetrics Metrics { get; }
+    bool Contains(int x, int y);
+    Tile TileAt(int x, int y);
+    long CargoAt(int x, int y);
+    string StateHash();
+}
+
 /// <summary>
 /// A fixed-tick, single-threaded simulation. Decisions read tick-start occupancy;
 /// row-major order resolves destination contention. Sources spawn after moves.
 /// </summary>
-public sealed class DispatchWorld
+public sealed class DispatchWorld : IReadOnlyDispatchWorld
 {
     private readonly Scenario _scenario;
     private readonly Tile[] _tiles;

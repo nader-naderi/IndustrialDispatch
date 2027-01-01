@@ -1,0 +1,41 @@
+{
+  "id": "repair",
+  "title": "Emergency repair",
+  "brief": "Restore three missing conveyors. Two loading bays must keep the depot supplied.",
+  "deliveryGoal": 22,
+  "tickLimit": 48,
+  "beltBudget": 3,
+  "scenario": {
+    "name": "Emergency repair",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R>>..>>>X...#",
+      "#............#",
+      "#R>>>.>>>X...#",
+      "#............#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "direction": "East"
+    }
+  ],
+  "goldTickTarget": 34
+}

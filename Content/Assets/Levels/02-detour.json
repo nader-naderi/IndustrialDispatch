@@ -1,0 +1,91 @@
+{
+  "id": "detour",
+  "title": "The long way round",
+  "brief": "A collapsed wall blocks the direct path. Find a low-cost detour below the obstruction.",
+  "deliveryGoal": 16,
+  "tickLimit": 68,
+  "beltBudget": 13,
+  "scenario": {
+    "name": "The long way round",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R..#####..X.#",
+      "#...#####....#",
+      "#............#",
+      "#............#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 2,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "direction": "South"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "direction": "South"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "direction": "East"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "direction": "North"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "direction": "North"
+    }
+  ],
+  "goldTickTarget": 50
+}

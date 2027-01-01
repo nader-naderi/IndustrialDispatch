@@ -1,0 +1,46 @@
+{
+  "id": "double",
+  "title": "Double shift",
+  "brief": "One line cannot meet the contract deadline. Repair both deliveries with the remaining stock.",
+  "deliveryGoal": 36,
+  "tickLimit": 54,
+  "beltBudget": 4,
+  "scenario": {
+    "name": "Double shift",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R>>..>>>X...#",
+      "#............#",
+      "#............#",
+      "#R>>>..>>X...#",
+      "#............#",
+      "#............#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "direction": "East"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "direction": "East"
+    }
+  ],
+  "goldTickTarget": 46
+}

@@ -1,0 +1,41 @@
+# Industrial Dispatch v0.2 — Player guide
+
+## Launch
+
+Extract the entire archive. On Windows run IndustrialDispatch.exe. On Linux
+extract the tar.gz (preserves the executable permission) then run
+`./IndustrialDispatch` from the extracted directory. If you have a compatible
+Linux desktop and native OpenGL drivers but startup fails, check the error
+message and the local crash log.
+
+The campaign is the default mode. Pass `--lab` for the experimental
+unrestricted simulation mode. No internet connection or account is required.
+
+## Your first contract
+
+1. Choose East with 2. Click the three missing floor tiles in the first two
+   delivery lanes; the highlighted arrow shows your current brush.
+2. Check stock remaining and delivery deadline. Press Space or the Run button.
+3. Watch crates reach OUT depots and the delivery meter fill.
+4. Pause and change routes as needed. N moves exactly one simulation tick.
+5. Win the contract to unlock the next one. Enter advances. R retries.
+
+## Keyboard and mouse
+
+- 1–4 select directions; left mouse paints, right mouse removes. Arrow keys
+  move the focus cursor; P places and Delete removes with keyboard only.
+- Space runs/pauses, N steps, H reveals a hint (costs a star and score), R retries,
+  Tab cycles unlocked contracts, +/- changes simulation speed, Esc exits.
+- Retry does not erase previously recorded best results. Focus loss pauses a shift.
+
+## Progress
+
+Completed contracts, best score and stars are saved automatically in
+IndustrialDispatch/progress.json under your user-data directory (usually
+%LOCALAPPDATA% on Windows and ~/.local/share or $XDG_DATA_HOME on Linux).
+A previous valid save backup is retained. Incomplete shifts restart on relaunch.
+
+Game is a playable development version; report defects with contract name,
+control sequence, operating system, and any crash log, without sharing
+sensitive personal files. See the [public repository](https://github.com/nader-naderi/IndustrialDispatch)
+for current status, release gates, and asset provenance.
