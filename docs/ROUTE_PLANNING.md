@@ -1,4 +1,4 @@
-# Route planning: topology inspection and reversible editing
+# v0.3.0 engineering case study — route planning and reversible editing
 
 The v0.2 campaign requires a player to infer whether a line connects to a depot.
 This iteration adds an optional read-only route check (V), contextual messages
@@ -44,3 +44,33 @@ The SDL offscreen graphical smoke rendered this planning view, validated
 coverage before and after undo, re-placed the removed belt, and completed the
 first contract: 22 deliveries in 30 ticks, 3 stars, score 1180. Physical Windows
 input on this revision and independent playtest feedback remain outstanding.
+
+
+## Agentic AI workflow and ownership
+
+Nader established the MonoGame project, asset imports, original rendering
+baseline and repository. After trying v0.2, he reported that the game was good
+and directed the next development pass toward a fun, progressively challenging
+release. This increment was AI-assisted implementation in an isolated branch,
+not a claim that the owner personally wrote these new files.
+
+The agent inspected the existing campaign and selected a small, testable design
+change: expose the player's actual directed topology without automatically
+solving a puzzle. It implemented the pure C# inspection and bounded undo,
+added regression coverage for endpoint classifications, stock, hints and edit
+history, built the complete solution, ran the tests and five existing
+reference solutions, then exercised the actual graphical entry point and
+inspected screenshots. The branch is submitted for cross-platform CI before
+integration. No measured AI-versus-human development-speed comparison was
+conducted.
+
+The main trade-off is exposing enough feedback to help first-time players
+without eliminating meaningful decisions. V disables the route check; H
+remains a separate reference hint that penalizes the score. U undoes only
+changes since the last simulation tick, avoiding hidden rewinding of cargo.
+The next experiment is richer puzzle progression and making the existing
+vehicle, city, indoor and freight assets meaningful in the game. A future
+playtest can assess completion, confusion and enjoyment; this case study
+does not claim those outcomes in advance.
+
+Earlier versions: [v0.1 laboratory](CASE_STUDY.md) and [v0.2 campaign](CAMPAIGN.md).
