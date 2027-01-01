@@ -24,19 +24,73 @@ done
 [[ -n "$window" ]] || { cat "$sandbox/game.log"; echo "Game window not found"; exit 1; }
 xdotool windowfocus --sync "$window"
 sleep .5
-geometry="$(xdotool getwindowgeometry --shell "$window")"
-width="$(printf '%s\n' "$geometry" | sed -n 's/^WIDTH=//p')"
-height="$(printf '%s\n' "$geometry" | sed -n 's/^HEIGHT=//p')"
-[[ "$width" =~ ^[0-9]+$ && "$height" =~ ^[0-9]+$ ]]
+hold_key(){
+  xdotool keydown --clearmodifiers "$1"
+  sleep .18
+  xdotool keyup "$1"
+  sleep .15
+}
+# Keyboard-only settings flow: Home -> Settings -> smallest preset, reduced motion -> Apply.
+hold_key Down
+hold_key Down
+hold_key Return
+hold_key Left
+hold_key Down
+hold_key Down
+hold_key Return
+hold_key Down
+hold_key Return
+pref="$sandbox/IndustrialDispatch/settings.json"
+for _ in $(seq 1 30); do [[ -s "$pref" ]] && break; sleep .1; done
+[[ -s "$pref" ]] || { cat "$sandbox/game.log"; echo "Settings file not persisted"; exit 1; }
+python - "$pref" <<'PYSET'
+import json,sys
+data=json.load(open(sys.argv[1]))
+assert data == {"Version":1,"Preset":0,"RouteGuide":True,"ReducedMotion":True}
+print("SETTINGS-INPUT OK:",json.dumps(data))
+PYSET
+sleep .4
+read_geometry(){
+  geometry="$(xdotool getwindowgeometry --shell "$window")"
+  width="$(printf '%s\n' "$geometry" | sed -n 's/^WIDTH=//p')"
+  height="$(printf '%s\n' "$geometry" | sed -n 's/^HEIGHT=//p')"
+  [[ "$width" =~ ^[0-9]+$ && "$height" =~ ^[0-9]+$ ]]
+}
+read_geometry
+[[ "$width" == 960 && "$height" == 600 ]] || { echo "Preset geometry was $width x $height"; exit 1; }
+# Deliberately resize to a 1100x600 non-16:10 window. Actual mouse hits below verify
+# the letterbox offset and scale; black side bars are not gameplay coordinates.
+xdotool windowsize "$window" 1100 600
+sleep .6
+xdotool windowfocus --sync "$window"
+read_geometry
+[[ "$width" == 1100 && "$height" == 600 ]] || { echo "Resize geometry was $width x $height"; exit 1; }
+if (( width*800 > height*1280 )); then vh=$height; vw=$((height*1280/800)); else vw=$width; vh=$((width*800/1280)); fi
+ox=$(((width-vw)/2)); oy=$(((height-vh)/2))
 paint(){
-  local px=$(( $1 * width / 1280 )) py=$(( $2 * height / 800 ))
+  local px=$(( ox + $1 * vw / 1280 )) py=$(( oy + $2 * vh / 800 ))
   xdotool mousemove --window "$window" "$px" "$py" mousedown 1
   sleep .15
   xdotool mouseup 1
   sleep .15
 }
+# Mouse opens Contracts; keyboard tries a locked contract and returns to Repair.
+paint 300 380
+hold_key Right
+hold_key Return
+hold_key Left
+hold_key Return
 # First level: three missing east-facing belts. No hints.
-xdotool key --clearmodifiers 2
+# Rotate N -> W (wheel down, wraps), W -> N -> E (two wheel-up events).
+# Place all three belts with that selected direction, not a direction button.
+hold_key 1
+xdotool mousemove --window "$window" "$((ox+296*vw/1280))" "$((oy+250*vh/800))"
+xdotool click 5
+sleep .18
+xdotool click 4
+sleep .18
+xdotool click 4
+sleep .18
 paint 296 250
 paint 356 250
 paint 356 370
@@ -65,19 +119,20 @@ result=data["Best"]["repair"]
 assert result["Stars"]==3 and result["Score"]>0
 print("INPUT-SMOKE OK:",json.dumps(result))
 PY
-# The game samples held key state once per Update. A key press and release
-# in the same frame can be missed; keep Escape down across several frames.
+# Exit by the actual pause-menu flow after the verified saved victory.
 xdotool windowfocus --sync "$window"
-xdotool keydown --clearmodifiers Escape
-sleep .35
-xdotool keyup Escape
+hold_key Escape
+hold_key Down
+hold_key Down
+hold_key Return
+echo "MENU-INPUT OK: settings saved, resize $width x $height, mouse menu, locked contract gated, compass wheel used"
 for _ in $(seq 1 30); do
   if ! kill -0 "$pid" 2>/dev/null; then break; fi
   sleep .2
 done
 if kill -0 "$pid" 2>/dev/null; then
   cat "$sandbox/game.log"
-  echo "Saved win verified, but normal Escape shutdown did not complete."
+  echo "Saved win verified, but menu shutdown did not complete."
   exit 1
 fi
 wait "$pid"

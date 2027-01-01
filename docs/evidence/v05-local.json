@@ -1,0 +1,29 @@
+{
+  "build": {
+    "configuration": "Release",
+    "warnings": 0,
+    "errors": 0,
+    "seconds": 7.77
+  },
+  "tests": {
+    "passed": 73,
+    "failed": 0,
+    "skipped": 0,
+    "new_cases": 16
+  },
+  "contract_reference": "byte-identical to docs/evidence/v04-contracts.json",
+  "menu_smoke": {
+    "settings_applied": true,
+    "locked_contract_blocked": true,
+    "first_contract_started": true
+  },
+  "campaign_smoke": {
+    "frames": 37,
+    "delivered": 22,
+    "stars": 3,
+    "score": 1180,
+    "contract": "repair",
+    "depotGoalsMet": true
+  },
+  "environment": "Linux SDL offscreen + software GL; no physical user input, native Windows interactive run or independent playtesting"
+}
