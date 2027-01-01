@@ -1,4 +1,4 @@
-# Industrial Dispatch v0.3 — Player guide
+# Industrial Dispatch v0.4 — Player guide
 
 ## Launch
 
@@ -21,6 +21,16 @@ unrestricted simulation mode. No internet connection or account is required.
 3. Watch crates reach OUT depots and the delivery meter fill.
 4. Pause and change routes as needed. N moves exactly one simulation tick.
 5. Win the contract to unlock the next one. Enter advances. R retries.
+
+## District logistics (contracts 6–8)
+
+- Warehouse allocation: each marked depot has a minimum independent of the total cargo count.
+- Market rush: a congested junction combines two arrivals while a separate depot also needs supplies.
+- Night network: three separate districts need supplies before the deadline, on limited belt stock.
+- The sidebar lists depot A/B/C counts and minima. A full total does not count as a win if any depot quota is short.
+- Vehicle sprites mark loading bays; crate variants help differentiate cargo visually but have equal delivery value. The warehouse, city and night surfaces are presentation-only: build and route rules stay the same.
+
+Existing completed contracts and stars remain intact. Complete the fifth contract to unlock the warehouse.
 
 ## Keyboard and mouse
 

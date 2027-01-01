@@ -21,9 +21,11 @@ public sealed class CampaignGame : Game
     private readonly GraphicsDeviceManager _graphics;
     private readonly bool _smoke;
     private readonly string? _screenshot;
+    private readonly int _smokeLevel;
     private SpriteBatch _batch = null!;
     private PixelText _font = null!;
-    private Texture2D _pixel = null!, _factory = null!, _freight = null!;
+    private Texture2D _pixel = null!;
+    private CampaignArt _art = null!;
     private RenderTarget2D _canvas = null!;
     private CampaignCatalog _catalog = null!;
     private CampaignProgress _progress = null!;
@@ -43,9 +45,9 @@ public sealed class CampaignGame : Game
     private Point _cursor, _keyboardCell;
     private bool _keyboardMode;
     private Color _messageColor = Dim;
-    public CampaignGame(bool smoke = false, string? screenshot = null)
+    public CampaignGame(bool smoke = false, string? screenshot = null, int smokeLevel = 1)
     {
-        _smoke = smoke; _screenshot = screenshot;
+        _smoke = smoke; _screenshot = screenshot; _smokeLevel = smokeLevel;
         _graphics = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = W, PreferredBackBufferHeight = H };
         Content.RootDirectory = "Content"; Window.Title = "Industrial Dispatch - Contract Campaign";
         Window.AllowUserResizing = false; IsMouseVisible = true;
@@ -54,8 +56,7 @@ public sealed class CampaignGame : Game
     {
         _batch = new SpriteBatch(GraphicsDevice); _font = new PixelText(GraphicsDevice);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[]{Color.White});
-        _factory = Content.Load<Texture2D>("Textures/Tilesets/Factory");
-        _freight = Content.Load<Texture2D>("Textures/Props/Freight/Freight-1");
+        _art = new CampaignArt(Content);
         _canvas = new RenderTarget2D(GraphicsDevice,W,H,false,SurfaceFormat.Color,DepthFormat.None,0,RenderTargetUsage.PreserveContents);
         _catalog = CampaignCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Content", "Levels"));
         string? warning = null;
@@ -72,7 +73,7 @@ public sealed class CampaignGame : Game
         }
         Begin(_progress.FirstUnfinished(_catalog));
         if (warning != null) SetMessage(warning,Yellow);
-        if (_smoke) Begin(0);
+        if (_smoke) Begin(_smokeLevel >= 1 && _smokeLevel <= _catalog.Count ? _smokeLevel - 1 : throw new ArgumentOutOfRangeException(nameof(_smokeLevel)));
     }
     private void PrepareSmokeRoute()
     {
@@ -88,7 +89,7 @@ public sealed class CampaignGame : Game
             var last = _session.Contract.Hints[_session.Contract.Hints.Count-1];
             if (!_session.TryEdit(last.X,last.Y,last.Direction)) throw new InvalidOperationException("Campaign smoke redo edit failed.");
             RefreshRoutes();
-            _session.ToggleRun(); SetMessage("SCRIPTED REPAIR - DISPATCH RUNNING",Mint);
+            _session.ToggleRun(); SetMessage("SCRIPTED REFERENCE - DISPATCH RUNNING",Mint);
         _smokePrepared = true;
     }
     private void Begin(int index)
@@ -170,10 +171,10 @@ public sealed class CampaignGame : Game
             if (_frames == 0) return;
             if (!_smokePrepared) PrepareSmokeRoute();
             if (_smokeTickFrame != _frames) { _smokeTickFrame = _frames; AdvanceFrame(); CheckOutcome(); }
-            if (_session.Phase==ContractPhase.Lost) throw new InvalidOperationException("Campaign smoke lost first contract.");
+            if (_session.Phase==ContractPhase.Lost) throw new InvalidOperationException("Campaign smoke lost selected contract.");
             if (_frames>=34 && _session.Phase==ContractPhase.Won)
             {
-                Console.WriteLine($"CAMPAIGN-SMOKE OK: frames={_frames}, delivered={_session.Result!.Value.Delivered}, stars={_session.Result.Value.Stars}, score={_session.Result.Value.Score}");
+                Console.WriteLine($"CAMPAIGN-SMOKE OK: frames={_frames}, delivered={_session.Result!.Value.Delivered}, stars={_session.Result.Value.Stars}, score={_session.Result.Value.Score}, contract={_session.Contract.Id}, depotGoalsMet={_session.DepotGoalsMet}");
                 Exit();
             }
             return;
@@ -315,13 +316,30 @@ public sealed class CampaignGame : Game
         {
             var r=new Rectangle(GridX+x*Cell,GridY+y*Cell,Cell-3,Cell-3);
             var tile=world.TileAt(x,y);
-            Color tint=tile.Kind switch{TileKind.Wall=>new Color(142,155,161),TileKind.Floor=>new Color(74,108,108),TileKind.Belt=>new Color(104,157,154),TileKind.Source=>new Color(102,225,172),TileKind.Sink=>new Color(255,193,90),_=>Dim};
-            Rectangle src=tile.Kind switch{TileKind.Wall=>new Rectangle(112,32,16,16),TileKind.Belt=>new Rectangle(64,0,16,16),_=>new Rectangle(0,0,16,16)};
-            Fill(r,new Color(27,39,45));_batch.Draw(_factory,r,src,tint);
+            Fill(r,new Color(27,39,45));
+            _art.Tile(_batch,r,_session.Contract.Theme,tile.Kind);
             Border(r,tile.Kind==TileKind.Source?Mint:tile.Kind==TileKind.Sink?Yellow:Frame,1);
-            if(tile.Kind is TileKind.Source or TileKind.Belt)Arrow(r,tile.Direction,tile.Kind==TileKind.Source?Paper:Mint);
-            if(tile.Kind==TileKind.Source)Text("IN",r.X+4,r.Y+4,1,Paper);
-            if(tile.Kind==TileKind.Sink){Fill(new Rectangle(r.X+8,r.Y+8,r.Width-16,r.Height-16),new Color(109,79,35));Border(new Rectangle(r.X+8,r.Y+8,r.Width-16,r.Height-16),_pulse>0?Paper:Yellow,_pulse>0?3:2);Text("OUT",r.X+11,r.Y+23,2,Yellow);}
+            if(tile.Kind==TileKind.Belt)Arrow(r,tile.Direction,Mint);
+            if(tile.Kind==TileKind.Source)
+            {
+                _art.Vehicle(_batch,r,_index+x+y,tile.Direction);
+                Text("IN",r.X+4,r.Y+4,1,Paper);
+                Arrow(new Rectangle(r.X+35,r.Y+3,19,19),tile.Direction,Paper);
+            }
+            if(tile.Kind==TileKind.Sink)
+            {
+                _art.Vehicle(_batch,r,_index+x+y+1,Direction.North);
+                Border(r,_pulse>0?Paper:Yellow,_pulse>0?3:2);
+                int goalIndex = DepotIndex(x,y);
+                Text(goalIndex>=0?$"OUT {(char)('A'+goalIndex)}":"OUT",r.X+4,r.Y+4,1,Yellow);
+                if(goalIndex>=0)
+                {
+                    var goal=_session.Contract.DepotGoals[goalIndex];
+                    long delivered=world.DeliveredAt(x,y);
+                    Fill(new Rectangle(r.X+1,r.Bottom-12,r.Width-2,11),Ink);
+                    Text($"{delivered}/{goal.Minimum}",r.X+4,r.Bottom-10,1,delivered>=goal.Minimum?Mint:Yellow);
+                }
+            }
             if(_showRoutes && _session.CanEdit)
             {
                 foreach(var route in _routes)
@@ -352,8 +370,14 @@ public sealed class CampaignGame : Game
             Point from=_previousCargo.TryGetValue(id,out Point prior)?prior:new Point(x,y);
             float px=MathHelper.Lerp(from.X,x,blend); float py=MathHelper.Lerp(from.Y,y,blend);
             var crate=new Rectangle(GridX+(int)(px*Cell)+Cell/2-14,GridY+(int)(py*Cell)+Cell/2-14,28,28);
-            Fill(crate,new Color(127,83,39));_batch.Draw(_freight,crate,Color.White);Border(crate,Yellow,1);
+            Fill(crate,new Color(127,83,39));_art.Freight(_batch,crate,id,_index);Border(crate,Yellow,1);
         }
+    }
+    private int DepotIndex(int x,int y)
+    {
+        var goals=_session.Contract.DepotGoals;
+        for(int i=0;i<goals.Count;i++)if(goals[i].X==x&&goals[i].Y==y)return i;
+        return -1;
     }
     private void PlanningGuide()
     {
@@ -391,22 +415,35 @@ public sealed class CampaignGame : Game
         Fill(new Rectangle(905,150,360,520),Panel);Border(new Rectangle(905,150,360,520),Frame);
         Text("CONTRACT CONTROL",923,167,2,Dim);
         Text("DELIVERED",923,200,2,Paper);
-        Text($"{Math.Min(m.Delivered,c.DeliveryGoal)} / {c.DeliveryGoal}",923,228,4,_pulse>0?Yellow:Mint);
+        Text($"{m.Delivered} / {c.DeliveryGoal}",923,228,4,_pulse>0?Yellow:Mint);
         Bar(923,261,326,(float)m.Delivered/c.DeliveryGoal,Mint);
         Text($"TIME LEFT  {Math.Max(0,c.TickLimit-m.Tick)} TICKS",923,289,2,Paper);
         Text($"GOLD BY TICK {c.GoldTickTarget}",923,308,1,Dim);
         Bar(923,321,326,(float)(c.TickLimit-m.Tick)/c.TickLimit,m.Tick>c.TickLimit*.75?Red:Yellow);
         Text($"BELTS IN STOCK  {_session.BeltsRemaining} / {c.BeltBudget}",923,342,2,Paper);
         Bar(923,367,326,c.BeltBudget==0?0:(float)_session.BeltsRemaining/c.BeltBudget,Yellow);
-        Text($"IN TRANSIT   {m.InTransit}",923,392,2,Dim);
-        Text($"BLOCKED      {m.BlockedMoves}",923,416,2,Dim);
-        Text($"HINTS USED   {_session.HintsUsed}",923,440,2,Dim);
+        if(c.DepotGoals.Count>0)
+        {
+            for(int i=0;i<c.DepotGoals.Count;i++)
+            {
+                var goal=c.DepotGoals[i];
+                long delivered=_session.World.DeliveredAt(goal.X,goal.Y);
+                Text($"DEPOT {(char)('A'+i)}  {delivered} / {goal.Minimum}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
+            }
+        }
+        else
+        {
+            Text($"IN TRANSIT   {m.InTransit}",923,392,2,Dim);
+            Text($"BLOCKED      {m.BlockedMoves}",923,416,2,Dim);
+            Text($"HINTS USED   {_session.HintsUsed}",923,440,2,Dim);
+        }
         Text($"BRUSH  {_brush}      {_speed}X SPEED",923,474,2,Paper);
         for(int i=0;i<4;i++){var r=BrushRect(i);Button(r,$"{i+1} {((Direction)i).ToString()[0]}",_brush==(Direction)i?Yellow:Mint,!Terminal);}
         Button(RunButton,_session.Phase==ContractPhase.Running?"PAUSE":"RUN",Mint,!Terminal);
         Button(StepButton,"STEP",Paper,!Terminal);Button(HintButton,"HINT",Yellow,_session.CanEdit);
         Button(ResetButton,"RETRY",Paper);
-        Text(m.Conserved?"CARGO ACCOUNTED FOR":"CARGO BALANCE ERROR",923,649,1,m.Conserved?Mint:Red);
+        if(c.DepotGoals.Count>0)Text($"TRANSIT {m.InTransit}  BLOCKED {m.BlockedMoves}  HINTS {_session.HintsUsed}",923,647,1,Dim);
+        Text(m.Conserved?"CARGO ACCOUNTED FOR":"CARGO BALANCE ERROR",923,c.DepotGoals.Count>0?660:649,1,m.Conserved?Mint:Red);
     }
     private void Outcome()
     {
@@ -424,7 +461,7 @@ public sealed class CampaignGame : Game
         else
         {
             Text("CONTRACT FAILED",446,257,3,Red);
-            Text("TIME RAN OUT",466,313,3,Yellow);
+            Text(_session.DepotGoalsMet?"TIME RAN OUT":"DEPOT QUOTA MISSED",420,313,3,Yellow);
             Text($"DELIVERED {_session.World.Metrics.Delivered} / {_session.Contract.DeliveryGoal}",430,366,2,Dim);
             Text("RETRY AND RETHINK THE ROUTE.",430,408,2,Paper);
             Button(NextButton,"RETRY CONTRACT",Yellow);
@@ -436,10 +473,11 @@ public sealed class CampaignGame : Game
     {
         GraphicsDevice.SetRenderTarget(_canvas); GraphicsDevice.Clear(Ink);_batch.Begin(samplerState:SamplerState.PointClamp);
         Fill(new Rectangle(0,0,W,77),Panel);Fill(new Rectangle(0,75,W,2),Yellow);
-        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.3",28,49,2,Dim);
+        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.4",28,49,2,Dim);
         Text($"CONTRACT {_index+1:00} / {_catalog.Count:00}",945,18,2,Paper);
         Text(_session.Phase.ToString(),945,45,2,_session.Phase==ContractPhase.Running?Mint:Yellow);
         Text(_session.Contract.Title,28,96,3,Paper);
+        Text(_session.Contract.Theme==ContractTheme.NightCity?"NIGHT CITY":_session.Contract.Theme.ToString(),945,96,2,Dim);
         Wrap(_session.Contract.Brief,28,124,138,1,Dim);
         Board();Sidebar();
         Text(_message,28,683,2,_messageColor);
@@ -456,7 +494,7 @@ public sealed class CampaignGame : Game
             using var planning = File.Create(Path.ChangeExtension(_screenshot,"planning.png"));
             _canvas.SaveAsPng(planning,W,H);
         }
-        if(_smoke&&!_captured&&_frames>=12&&_screenshot!=null)
+        if(_smoke&&!_captured&&_frames>=(_smokeLevel>5?25:12)&&_screenshot!=null)
         {
             using var stream=File.Create(_screenshot);_canvas.SaveAsPng(stream,W,H);_captured=true;
         }

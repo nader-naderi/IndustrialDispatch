@@ -1,0 +1,54 @@
+{
+  "id": "warehouse",
+  "title": "Warehouse allocation",
+  "brief": "Deliver to both labeled bays. A full total is not enough if one depot misses its own quota.",
+  "theme": "Warehouse",
+  "deliveryGoal": 20,
+  "tickLimit": 58,
+  "goldTickTarget": 36,
+  "beltBudget": 4,
+  "scenario": {
+    "name": "Warehouse allocation",
+    "ticksPerSecond": 8,
+    "sourcePeriod": 2,
+    "rows": [
+      "##############",
+      "#R>>.>>>>>X..#",
+      "#............#",
+      "#............#",
+      "#.X<<<<<<....#",
+      "#..#####.^...#",
+      "#.........<<L#",
+      "##############"
+    ]
+  },
+  "hints": [
+    {
+      "x": 4,
+      "y": 1,
+      "direction": "East"
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "direction": "North"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "direction": "West"
+    }
+  ],
+  "depotGoals": [
+    {
+      "x": 10,
+      "y": 1,
+      "minimum": 10
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "minimum": 10
+    }
+  ]
+}

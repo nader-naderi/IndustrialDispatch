@@ -11,8 +11,8 @@ See [white paper](WHITEPAPER.md) and [online diagram atlas](DIAGRAMS.md).
 |---|---|---|
 | 0.1 | Deterministic laboratory (complete) | Golden hashes, 24 original tests, graphical smoke |
 | 0.2 | Five-contract playable campaign (complete) | 34 tests, package artifacts, Linux scripted input victory |
-| 0.3 | Readable route planning, reversible editing, onboarding | Topology and undo tests, updated player guide, runtime verification |
-| 0.4 | More varied puzzles and objective design | Authored reference solutions, progression and balance checks |
+| 0.3 | Readable route planning, reversible editing, onboarding (complete) | Topology and undo tests, updated player guide, runtime verification |
+| 0.4 | District logistics, individual depot quotas, three themed contracts | Eight authored reference solutions, quota regression, graphical district checks |
 | 0.5 | Menu, accessibility, resolution and player feedback | Usable flows, keyboard-only coverage, multiple screen sizes |
 | 0.6 | Routing comparison and performance lab | Controlled experiments, replay evidence, measured performance |
 | 0.7 | Presentation polish and coherent UI/art | Consistent indicators, visual inspection, verified package |
