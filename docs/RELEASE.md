@@ -95,3 +95,14 @@ The new sound toggle accepts older preference files without deleting them.
 Procedural effects and particles are presentation-only. See [specific experiment
 and verification](FAIR_ROUTING.md). Physical audio quality, native Windows
 interactive play and independent balancing remain open.
+
+
+## v0.7 quality checkpoint
+
+Preserves all nine reference results and legacy replay hashes. Reproduced
+malformed-version settings/save crashes and missing-primary backup recovery
+gap are covered by targeted regressions. Real game input workflow checks are
+extended to the complete campaign (known routes, not independent problem solving).
+Review [quality evidence](QUALITY_CHECKPOINT.md), [technical walkthrough](ENGINEERING_WALKTHROUGH.md)
+and [manual playtest checklist](PLAYTEST_CHECKLIST.md). Pause product feature
+expansion until owner feedback on this candidate; no production release implied.

@@ -15,7 +15,7 @@ See [white paper](WHITEPAPER.md) and [online diagram atlas](DIAGRAMS.md).
 | 0.4 | District logistics, individual depot quotas, three themed contracts (complete) | Eight authored reference solutions, quota regression, graphical district checks |
 | 0.5 | Dispatch center, contract board, settings, reduced motion and letterboxing | Navigation/settings tests, actual keyboard/mouse resize and saved-win checks |
 | 0.6 | Round-robin routing comparison, fair-junction contract, pressure overlay, SFX and particles | Same-input replay measurements, source quota and feedback regression, package runtime |
-| 0.7 | Presentation polish and coherent UI/art | Consistent indicators, visual inspection, verified package |
+| 0.7 | Quality checkpoint: source review, safe persistence, objective/readability and shift navigation | Reproduced-defect regression, screenshots, complete nine-contract real-input playthrough, verified package |
 | 0.8 | Reliability and deployment/distribution preparation | Save compatibility, clean install/launch, crash diagnostics |
 | 0.9 | Release candidate | No blocking defects; owner and external playtest feedback |
 | 1.0.0 | Release | All release gates verified; owner approves license/distribution |

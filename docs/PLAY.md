@@ -1,4 +1,4 @@
-# Industrial Dispatch v0.6 — Player guide
+# Industrial Dispatch v0.7 — Player guide
 
 ## Launch
 
@@ -41,17 +41,17 @@ capacity. The source quotas count deliveries by original loading bay regardless
 of which route the crate took. Yellow W markers mean two or more consecutive
 blocked ticks; red means five or more. Press T to hide or reveal the pressure
 overlay. The number caps its display at 99, not the underlying measurement.
-Use the Contract Board's page buttons or Page Up / Page Down for the ninth shift.
+Use the Contract Board's page buttons or Page Up / Page Down for the ninth shift. Arrow keys move within the visible grid; Tab still advances through all cards.
 
 ## Keyboard and mouse
 
 - Scroll up/down over the board or compass to rotate clockwise/counterclockwise (wraps); 1–4 and compass buttons still select directions directly. Left mouse paints, right mouse removes. Arrow keys
   move the focus cursor; P places and Delete removes with keyboard only.
 - Space runs/pauses, N steps, H reveals a hint (costs a star and score), R retries,
-  Tab cycles unlocked contracts, +/- changes simulation speed, Esc opens the shift menu.
+  Tab requests the next unlocked contract, +/- changes simulation speed, Esc opens the shift menu.
 - U undoes the last successful route edit since the last simulation tick;
   stock is restored and hint penalties remain. V toggles the route check; T toggles live pressure.
-- Retry does not erase previously recorded best results. Focus loss pauses a shift.
+- Retry does not erase previously recorded best results. Retry, switching contracts, returning to the center, or quitting through the menu requires confirmation if there are edits, hints or simulation ticks to lose. Keep Shift is selected by default. Focus loss pauses a shift and ignores inactive input; refocus and press Space to resume.
 
 ## Menus and display
 
@@ -68,7 +68,7 @@ Use the Contract Board's page buttons or Page Up / Page Down for the ninth shift
 Completed contracts, best score and stars are saved automatically in
 IndustrialDispatch/progress.json under your user-data directory (usually
 %LOCALAPPDATA% on Windows and ~/.local/share or $XDG_DATA_HOME on Linux).
-A previous valid save backup is retained. Incomplete shifts restart on relaunch.
+A previous valid save backup is retained; it is used when the primary is corrupt or missing. Invalid preferences fall back to defaults. Incomplete shifts restart on relaunch. Closing the window directly is not a save operation.
 
 Game is a playable development version; report defects with contract name,
 control sequence, operating system, and any crash log, without sharing

@@ -1,7 +1,7 @@
 {
   "id": "finale",
   "title": "Night dispatch",
-  "brief": "Two stalled lines and tight stock. Finish the final shift before the clock runs out.",
+  "brief": "Two stalled lines and tight stock. Finish this night shift before the clock runs out.",
   "deliveryGoal": 40,
   "tickLimit": 60,
   "beltBudget": 8,

@@ -41,21 +41,22 @@ public sealed partial class CampaignGame : Game
     private Direction _brush = Direction.East;
     private KeyboardState _previousKeys;
     private MouseState _previousMouse;
-    private bool _recorded, _captured, _saveFailed, _smokePrepared;
+    private bool _recorded, _captured, _saveFailed, _smokePrepared, _outcomeCaptured;
     private Point _cursor, _keyboardCell;
-    private bool _keyboardMode;
+    private bool _keyboardMode, _focusSuppressed;
     private Color _messageColor = Dim;
     public CampaignGame(bool smoke = false, string? screenshot = null, int smokeLevel = 1, bool menuSmoke = false)
     {
         _smoke = smoke; _screenshot = screenshot; _smokeLevel = smokeLevel; _menuSmoke=menuSmoke;
         InitializePreferences();
         _graphics = new GraphicsDeviceManager(this);
+        var initial=_preferences.WindowSize;
         if(!_smoke)
         {
             var display=GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            initial=_preferences.WindowFit(display.Width,display.Height);
             _preferences=_preferences.ForDisplay(display.Width,display.Height);
         }
-        var initial=_preferences.WindowSize;
         _graphics.PreferredBackBufferWidth=initial.Width;
         _graphics.PreferredBackBufferHeight=initial.Height;
         Content.RootDirectory = "Content"; Window.Title = "Industrial Dispatch - Contract Campaign";
@@ -108,7 +109,7 @@ public sealed partial class CampaignGame : Game
     }
     private void Begin(int index)
     {
-        _index = index; _session = new ContractSession(_catalog[index]); ResetFeedback();
+        _index = index; _session = new ContractSession(_catalog[index]); ResetFeedback(); _ignorePointerUntilRelease=true;
         _clock = 0; _speed = 1; _recorded = false; _saveFailed = false; _delivered = 0; _keyboardCell = new Point(2,1); _keyboardMode = false; _previousCargo.Clear();
         _brush = Direction.East;
         _inspectedRevision = -1;
@@ -170,7 +171,7 @@ public sealed partial class CampaignGame : Game
     }
     private void Cycle()
     {
-        for(int i=1;i<=_catalog.Count;i++)
+        for(int i=1;i<_catalog.Count;i++)
         {
             int idx=(_index+i)%_catalog.Count;
             if(_progress.IsUnlocked(_catalog,idx)){ Begin(idx);return; }
@@ -189,7 +190,7 @@ public sealed partial class CampaignGame : Game
             if (!_smokePrepared) PrepareSmokeRoute();
             if (_smokeTickFrame != _frames) { _smokeTickFrame = _frames; AdvanceFrame(); CheckOutcome(); }
             if (_session.Phase==ContractPhase.Lost) throw new InvalidOperationException("Campaign smoke lost selected contract.");
-            if (_frames>=34 && _session.Phase==ContractPhase.Won)
+            if (_frames>=34 && _session.Phase==ContractPhase.Won && (_screenshot==null||_outcomeCaptured))
             {
                 Console.WriteLine($"CAMPAIGN-SMOKE OK: frames={_frames}, delivered={_session.Result!.Value.Delivered}, stars={_session.Result.Value.Stars}, score={_session.Result.Value.Score}, contract={_session.Contract.Id}, depotGoalsMet={_session.DepotGoalsMet}, sourceGoalsMet={_session.SourceGoalsMet}");
                 Console.WriteLine($"FEEDBACK-SMOKE OK: audioAttempts={_audioAttempts}, audioPlayed={_audioPlayed}, audioUnavailable={_audioUnavailable}, peakParticles={_peakParticles}, reducedMotion={_preferences.ReducedMotion}, soundEnabled={_preferences.SoundEffects}");
@@ -200,9 +201,26 @@ public sealed partial class CampaignGame : Game
             return;
         }
         var keys=Keyboard.GetState(); var mouse=Mouse.GetState();
+        // Poll while inactive but do not execute menu or gameplay commands.
+        if(!IsActive)
+        {
+            if(_navigation.Screen==CampaignScreen.Playing&&_session.Phase==ContractPhase.Running)
+            {Toggle();SetMessage("PAUSED - WINDOW LOST FOCUS",Yellow);}
+            _focusSuppressed=true;_ignorePointerUntilRelease=true;
+            _cursor=new Point(-1,-1);_previousKeys=keys;_previousMouse=mouse;return;
+        }
+        if(_focusSuppressed)
+        {
+            _focusSuppressed=false;_previousKeys=keys;_previousMouse=mouse;return;
+        }
         _cursor=CanvasPosition(mouse);
         if(mouse.X!=_previousMouse.X||mouse.Y!=_previousMouse.Y)_keyboardMode=false;
         bool clicked=mouse.LeftButton==ButtonState.Pressed && _previousMouse.LeftButton!=ButtonState.Pressed;
+        if(_pendingDiscard!=ShiftDiscardAction.None)
+        {
+            UpdateDiscard(keys,clicked);
+            _previousKeys=keys;_previousMouse=mouse;return;
+        }
         if(_navigation.Screen!=CampaignScreen.Playing)
         {
             UpdateFrontEnd(keys,clicked);
@@ -212,11 +230,13 @@ public sealed partial class CampaignGame : Game
         if(Pressed(keys,Keys.Escape))
         {
             if(_session.Phase==ContractPhase.Running)Toggle();
-            _navigation.OpenPause();_previousKeys=keys;_previousMouse=mouse;return;
+            _navigation.OpenPause();_ignorePointerUntilRelease=true;_previousKeys=keys;_previousMouse=mouse;return;
         }
         if(mouse.LeftButton==ButtonState.Released&&mouse.RightButton==ButtonState.Released)_ignorePointerUntilRelease=false;
-        if(Pressed(keys,Keys.R)) Begin(_index);
-        if(Pressed(keys,Keys.Tab)) Cycle();
+        if(Pressed(keys,Keys.R)||!Terminal&&clicked&&ResetButton.Contains(_cursor))
+        {RequestDiscard(ShiftDiscardAction.Retry);_previousKeys=keys;_previousMouse=mouse;return;}
+        if(Pressed(keys,Keys.Tab))
+        {RequestDiscard(ShiftDiscardAction.Cycle);_previousKeys=keys;_previousMouse=mouse;return;}
         if(Terminal)
         {
             if(Pressed(keys,Keys.Enter)||clicked&&NextButton.Contains(_cursor)) Next();
@@ -231,7 +251,7 @@ public sealed partial class CampaignGame : Game
             if(Pressed(keys,Keys.T)) _showPressure = !_showPressure;
             if(Pressed(keys,Keys.U))
                 SetMessage(_session.Undo()?"EDIT UNDONE":"NO EDITS TO UNDO SINCE LAST TICK",_session.CanEdit?Mint:Yellow);
-            if(clicked&&ResetButton.Contains(_cursor)) Begin(_index);
+
             // Only rotate over the playfield or compass controls, never in menus, outcome
             // overlays, letterbox space or while the game window is inactive.
             var boardBounds=new Rectangle(GridX,GridY,_session.World.Width*Cell,_session.World.Height*Cell);
@@ -266,7 +286,7 @@ public sealed partial class CampaignGame : Game
                     ApplyEdit(x,y,mouse.RightButton==ButtonState.Pressed?null:_brush);
                 }
             }
-            if(!IsActive&&_session.Phase==ContractPhase.Running){Toggle();SetMessage("PAUSED - WINDOW LOST FOCUS",Yellow);}
+
             if(_session.Phase==ContractPhase.Running)
             {
                 _clock+=Math.Min(gameTime.ElapsedGameTime.TotalSeconds,.25)*_speed;
@@ -487,9 +507,9 @@ public sealed partial class CampaignGame : Game
             for(int i=0;i<c.SourceGoals.Count;i++)
             {
                 var goal=c.SourceGoals[i];long delivered=_session.World.SourceAt(goal.X,goal.Y).Delivered;
-                Text($"BAY {(char)('A'+i)}  {delivered} / {goal.Minimum}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
+                Text($"BAY {(char)('A'+i)} {delivered}/{goal.Minimum} {(delivered>=goal.Minimum?"MET":"OPEN")}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
             }
-            Text("ROUND ROBIN MERGE",923,440,2,Dim);
+
         }
         else if(c.DepotGoals.Count>0)
         {
@@ -497,7 +517,7 @@ public sealed partial class CampaignGame : Game
             {
                 var goal=c.DepotGoals[i];
                 long delivered=_session.World.DeliveredAt(goal.X,goal.Y);
-                Text($"DEPOT {(char)('A'+i)}  {delivered} / {goal.Minimum}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
+                Text($"DEPOT {(char)('A'+i)} {delivered}/{goal.Minimum} {(delivered>=goal.Minimum?"MET":"OPEN")}",923,392+i*24,2,delivered>=goal.Minimum?Mint:Yellow);
             }
         }
         else
@@ -507,7 +527,7 @@ public sealed partial class CampaignGame : Game
             Text($"HINTS USED   {_session.HintsUsed}",923,440,2,Dim);
         }
         Text($"BRUSH  {_brush}      {_speed}X SPEED",923,474,2,Paper);
-        for(int i=0;i<4;i++){var r=BrushRect(i);Button(r,$"{i+1} {((Direction)i).ToString()[0]}",_brush==(Direction)i?Yellow:Mint,!Terminal);}
+        for(int i=0;i<4;i++){var r=BrushRect(i);bool selected=_brush==(Direction)i;Button(r,$"{i+1} {((Direction)i).ToString()[0]}",selected?Yellow:Mint,!Terminal);if(selected)Border(r,Yellow,3);}
         Button(RunButton,_session.Phase==ContractPhase.Running?"PAUSE":"RUN",Mint,!Terminal);
         Button(StepButton,"STEP",Paper,!Terminal);Button(HintButton,"HINT",Yellow,_session.CanEdit);
         Button(ResetButton,"RETRY",Paper);
@@ -516,38 +536,53 @@ public sealed partial class CampaignGame : Game
     }
     private void Outcome()
     {
-        Fill(new Rectangle(0,0,W,H),new Color(0,0,0,200));
-        var modal=new Rectangle(345,220,590,395);Fill(modal,Panel);Border(modal,_session.Phase==ContractPhase.Won?Mint:Red,3);
+        Fill(new Rectangle(0,0,W,H),new Color(0,0,0,210));
+        var modal=new Rectangle(335,190,610,440);Fill(modal,Panel);Border(modal,_session.Phase==ContractPhase.Won?Mint:Red,3);
+        var c=_session.Contract;var m=_session.World.Metrics;
         if(_session.Result is { } r)
         {
-            Text("CONTRACT COMPLETE",415,250,3,Mint);
-            for(int i=0;i<3;i++){var badge=new Rectangle(519+i*84,294,68,64);Fill(badge,i<r.Stars?Yellow:Ink);Border(badge,Yellow);Text((i+1).ToString(),badge.X+20,badge.Y+18,4,i<r.Stars?Ink:Yellow);}
-            Text($"SCORE  {r.Score}",490,377,3,Paper);
-            Text($"DELIVERED {r.Delivered} / TICKS {r.Ticks}",420,420,2,Dim);
-            if(_saveFailed)Text("PROGRESS SAVE FAILED",490,452,1,Yellow);
+            Text("CONTRACT COMPLETE",365,216,3,Mint);
+            Text($"STARS {r.Stars}/3  SCORE {r.Score}",365,255,3,Yellow);
+            Text($"CARGO {r.Delivered}/{c.DeliveryGoal}   TICKS {r.Ticks}/{c.TickLimit}",365,301,2,Paper);
+            Text("DELIVERY GOAL - MET",365,338,2,Mint);
+            Text($"GOLD DEADLINE {c.GoldTickTarget} - {(r.Ticks<=c.GoldTickTarget?"MET":"MISSED")}",365,362,2,r.Ticks<=c.GoldTickTarget?Mint:Yellow);
+            Text($"NO HINTS - {(r.HintsUsed==0?"MET":"MISSED")}",365,386,2,r.HintsUsed==0?Mint:Yellow);
+            Text(_saveFailed?"PROGRESS SAVE FAILED":_store==null?"SESSION RESULT - NO SAVE FILE":"BEST RESULT RECORDED",365,434,2,_saveFailed?Yellow:Dim);
             Button(NextButton,_index+1<_catalog.Count?"NEXT CONTRACT":"CAMPAIGN COMPLETE - MENU",Mint);
         }
         else
         {
-            Text("CONTRACT FAILED",446,257,3,Red);
-            Text(!_session.SourceGoalsMet?"BAY QUOTA MISSED":_session.DepotGoalsMet?"TIME RAN OUT":"DEPOT QUOTA MISSED",420,313,3,Yellow);
-            Text($"DELIVERED {_session.World.Metrics.Delivered} / {_session.Contract.DeliveryGoal}",430,366,2,Dim);
-            Text("RETRY AND RETHINK THE ROUTE.",430,408,2,Paper);
+            Text("CONTRACT FAILED",365,216,3,Red);
+            Text($"CARGO {m.Delivered}/{c.DeliveryGoal}   TICKS {m.Tick}/{c.TickLimit}",365,262,2,Paper);
+            Text("TIME RAN OUT - REVIEW THE ROUTES",365,296,2,Yellow);
+            int y=330;
+            for(int i=0;i<c.DepotGoals.Count;i++)
+            {
+                var goal=c.DepotGoals[i];long total=_session.World.DeliveredAt(goal.X,goal.Y);
+                Text($"DEPOT {(char)('A'+i)} {total}/{goal.Minimum} - {(total>=goal.Minimum?"MET":"MISSED")}",365,y,2,total>=goal.Minimum?Mint:Red);y+=24;
+            }
+            for(int i=0;i<c.SourceGoals.Count;i++)
+            {
+                var goal=c.SourceGoals[i];long total=_session.World.SourceAt(goal.X,goal.Y).Delivered;
+                Text($"BAY {(char)('A'+i)} {total}/{goal.Minimum} - {(total>=goal.Minimum?"MET":"MISSED")}",365,y,2,total>=goal.Minimum?Mint:Red);y+=24;
+            }
+            Text("RETRY TO RESTORE STOCK AND REPLAN.",365,434,2,Dim);
             Button(NextButton,"RETRY CONTRACT",Yellow);
         }
         Button(ReplayButton,"REPLAY / R",Paper);
+        Text("ENTER CONTINUE / R RETRY / ESC MENU",365,598,1,Dim);
     }
 
     private void DrawGameplay()
     {
         Fill(new Rectangle(0,0,W,77),Panel);Fill(new Rectangle(0,75,W,2),Yellow);
-        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.6",28,49,2,Dim);
+        Text("INDUSTRIAL DISPATCH",28,16,3,Yellow);Text("CONTRACT CAMPAIGN / V0.7",28,49,2,Dim);
         Text($"CONTRACT {_index+1:00} / {_catalog.Count:00}",945,18,2,Paper);
         Text(_session.Phase.ToString(),945,45,2,_session.Phase==ContractPhase.Running?Mint:Yellow);
-        Text(_session.Contract.Title,28,96,3,Paper);
+        Text(_session.Contract.Title,28,86,3,Paper);
         Text(_session.World.Policy==ArbitrationPolicy.RoundRobin?"FAIR MERGE":_session.Contract.Theme==ContractTheme.NightCity?"NIGHT CITY":_session.Contract.Theme.ToString(),945,96,2,Dim);
-        Text(_showPressure?"W: CONSECUTIVE WAIT":"PRESSURE OFF - T",945,124,1,Yellow);
-        Wrap(_session.Contract.Brief,28,124,138,1,Dim);
+        Text(_showPressure?"W: WAIT TICKS":"PRESSURE OFF - T",945,124,2,Yellow);
+        Wrap(_session.Contract.Brief,28,112,72,2,Dim);
         Board();DrawFeedback();Sidebar();
         Text(_message,28,683,2,_messageColor);
         PlanningGuide();
@@ -566,9 +601,10 @@ public sealed partial class CampaignGame : Game
             case CampaignScreen.Home:DrawHome();break;
             case CampaignScreen.Contracts:DrawContracts();break;
             case CampaignScreen.Settings:DrawSettings();break;
-            case CampaignScreen.Pause:DrawGameplay();DrawPause();break;
+            case CampaignScreen.Pause:DrawGameplay();if(_pendingDiscard==ShiftDiscardAction.None)DrawPause();break;
             default:DrawGameplay();break;
         }
+        if(_pendingDiscard!=ShiftDiscardAction.None)DrawDiscard();
         _batch.End();_frames++;
         GraphicsDevice.SetRenderTarget(null);
         if(_smoke&&_screenshot!=null)
@@ -583,6 +619,8 @@ public sealed partial class CampaignGame : Game
             {
                 CaptureCanvas(Path.ChangeExtension(_screenshot,"planning.png"));_smokePlanningCaptured=true;
             }
+            if(_navigation.Screen==CampaignScreen.Playing&&Terminal&&!_outcomeCaptured)
+            {CaptureCanvas(Path.ChangeExtension(_screenshot,"outcome.png"));_outcomeCaptured=true;}
             if(_navigation.Screen==CampaignScreen.Playing&&!_captured&&_smokePrepared&&_frames>=(_smokeLevel>5?25:12))
             {CaptureCanvas(_screenshot);_captured=true;}
         }

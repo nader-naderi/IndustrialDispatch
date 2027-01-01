@@ -7,12 +7,12 @@ and meet a delivery deadline. Earn three-star ratings, improve your routes, and
 unlock the next shift. A separate laboratory makes the same simulation measurable,
 testable and reproducible.
 
-> **v0.6 fair junction, freight pressure, original sound effects and bounded particles.** The original v0.1 laboratory
+> **v0.7 quality checkpoint: safer saves, deliberate shift navigation, clearer objectives and full campaign input verification.** The original v0.1 laboratory
 > remains available. Automated verification and package builds are evidence of
 > engineering readiness, not a claim that external playtesting or commercial
 > release is complete.
 
-![Actual v0.6 fair junction running in MonoGame](docs/media/v06-fair-junction.png)
+![Actual v0.7 fair junction running in MonoGame](docs/media/v07-fair-junction.png)
 
 ## Play
 
@@ -45,9 +45,9 @@ belt refunds it. Fixed structures and occupied belts cannot be deleted. The opti
 | R / Tab | Retry / cycle unlocked contracts |
 | + / - | Speed up / slow down |
 | Enter | Advance after winning, retry after losing |
-| Esc | Open shift menu / return from menus |
+| Esc | Open shift menu / return from menus / cancel discard |
 
-Menu actions work with keyboard arrows/Enter or mouse clicks. The resizable window preserves the 16:10 logical canvas and ignores letterbox clicks. Reduced motion disables cargo interpolation and delivery pulses.
+Menu actions work with keyboard arrows/Enter or mouse clicks. Retry, cycle, return and quit now ask before discarding incomplete work. The resizable window preserves the 16:10 logical canvas and ignores letterbox clicks. Reduced motion disables cargo interpolation and delivery pulses.
 
 Your best results and unlocked contracts are stored locally in the
 IndustrialDispatch user-data directory (no online account needed).
@@ -128,6 +128,9 @@ player feedback are outstanding. [Release checklist](docs/RELEASE.md).
 - [v0.4 depot quotas, district logistics, art integration](docs/DISTRICT_LOGISTICS.md)
 - [v0.5 dispatch center, settings and input verification](docs/FRONT_END.md)
 - [v0.6 controlled routing experiment, pressure and feedback](docs/FAIR_ROUTING.md)
+- [v0.7 source review and quality checkpoint](docs/QUALITY_CHECKPOINT.md)
+- [Technical walkthrough and interview review questions](docs/ENGINEERING_WALKTHROUGH.md)
+- [Manual playtest checklist](docs/PLAYTEST_CHECKLIST.md)
 - [v0.2 reference-route results](docs/evidence/campaign-contracts.json)
 - [v0.1 technical white paper](docs/WHITEPAPER.md) and [online architecture atlas](docs/DIAGRAMS.md)
 - [Original engineering case study](docs/CASE_STUDY.md), [baseline lab evidence](docs/evidence/local-linux.json)
